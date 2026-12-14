@@ -1,15 +1,23 @@
 import { Conflict, createRevokeAdmin, lastAdminMessage } from '@gmep-hej/core';
 import {
+  defineActivityPhotoRepositoryContract,
+  defineBylawsRepositoryContract,
   defineCohortRepositoryContract,
+  defineCoupInterestRepositoryContract,
+  defineCoupRepositoryContract,
+  defineDuesRepositoryContract,
   defineMemberRepositoryContract,
+  defineNewsRepositoryContract,
   fixtureCohorts,
   makeAdminMember,
   makeMember,
+  type ContentContractSeed,
 } from '@gmep-hej/core/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DrizzleCohortRepository } from '../../src/db/repositories/cohort-repository';
 import { DrizzleMemberRepository } from '../../src/db/repositories/member-repository';
 import { createDrizzleRepositories, DrizzleUnitOfWork } from '../../src/db/unit-of-work';
+import { resetWithContentSeed } from '../db/support/content-seed';
 import { createPostgresTestDatabase, type PostgresTestDatabase } from './support/postgres-database';
 
 // PGlite에서만 확인했던 동작을 로컬 스택의 PostgreSQL과 postgres.js 드라이버로 다시 확인한다.
@@ -46,6 +54,19 @@ describe.skipIf(!databaseUrl)('PostgreSQL(로컬 스택)', () => {
     await testDb.reset();
     return new DrizzleCohortRepository(testDb.db);
   });
+
+  // 소식·Co-up·사진·정관·회비 계약. 회원 삭제 규칙(작성자 NULL, 관심 표시·파트너 삭제, 회비 기록의 회원 참조 NULL)을
+  // PostgreSQL의 외래키 동작으로 확인한다.
+  const content = async (seed: ContentContractSeed) => {
+    const members = await resetWithContentSeed(testDb.db, () => testDb.reset(), seed);
+    return { ...createDrizzleRepositories(testDb.db), members };
+  };
+  defineNewsRepositoryContract('Drizzle(PostgreSQL)', content);
+  defineCoupRepositoryContract('Drizzle(PostgreSQL)', content);
+  defineCoupInterestRepositoryContract('Drizzle(PostgreSQL)', content);
+  defineActivityPhotoRepositoryContract('Drizzle(PostgreSQL)', content);
+  defineBylawsRepositoryContract('Drizzle(PostgreSQL)', content);
+  defineDuesRepositoryContract('Drizzle(PostgreSQL)', content);
 
   describe('오류 변환', () => {
     beforeEach(resetWithCohorts);
