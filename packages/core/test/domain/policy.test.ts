@@ -17,6 +17,8 @@ const expected: Record<string, Row> = {
   'auth.signUp': ['O', 'O', 'O', 'O'],
   'auth.signIn': ['O', 'O', 'O', 'O'],
   'auth.requestPasswordReset': ['O', 'O', 'O', 'O'],
+  'auth.resetPassword': ['O', 'O', 'O', 'O'],
+  'auth.viewMe': ['O', 'O', 'O', 'O'],
 
   'auth.signOut': ['X', 'O', 'O', 'O'],
   'auth.changePassword': ['X', 'O', 'O', 'O'],

@@ -27,6 +27,10 @@ export const policy = {
   'auth.signUp': open(everyone),
   'auth.signIn': open(everyone),
   'auth.requestPasswordReset': open(everyone),
+  // 재설정 메일 링크를 연 사람은 로그인 전이다.
+  'auth.resetPassword': open(everyone),
+  // 비로그인은 role만 받는다.
+  'auth.viewMe': open(everyone),
 
   // 로그인한 모든 회원(반려 포함)
   'auth.signOut': open(signedIn),

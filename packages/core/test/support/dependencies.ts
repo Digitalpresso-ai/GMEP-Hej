@@ -1,3 +1,4 @@
+import type { UseCaseConfig } from '../../src/application/usecases/types';
 import type { Cohort } from '../../src/domain/cohort';
 import type { Member } from '../../src/domain/member';
 import {
@@ -20,7 +21,10 @@ export interface InMemoryDependencies {
   readonly clock: FixedClock;
   readonly ids: SequentialIdGenerator;
   readonly unitOfWork: PassThroughUnitOfWork;
+  readonly config: UseCaseConfig;
 }
+
+export const fixtureConfig: UseCaseConfig = { appOrigin: 'https://app.example.test' };
 
 /** 유스케이스·API 테스트용 저장소와 포트 묶음. 기수는 기본으로 fixtureCohorts를 넣는다. */
 export function createInMemoryDependencies(
@@ -37,5 +41,6 @@ export function createInMemoryDependencies(
     clock: new FixedClock(seed.now),
     ids: new SequentialIdGenerator(),
     unitOfWork: new PassThroughUnitOfWork({ members, cohorts }),
+    config: fixtureConfig,
   };
 }

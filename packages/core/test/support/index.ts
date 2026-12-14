@@ -6,3 +6,4 @@ export * from './in-memory-repositories';
 export * from './repository-contracts';
 export * from './fake-ports';
 export * from './dependencies';
+export * from './call-recorder';
