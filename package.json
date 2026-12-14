@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @gmep-hej/web --filter @gmep-hej/api run dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:local": "node scripts/with-local-stack.mjs node scripts/dev.mjs",
     "build": "pnpm --filter @gmep-hej/web run build",
     "lint": "eslint .",
     "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
