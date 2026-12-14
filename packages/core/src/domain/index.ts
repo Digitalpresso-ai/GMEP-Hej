@@ -2,3 +2,4 @@
 export * from './errors';
 export * from './member';
 export * from './cohort';
+export * from './viewer';
