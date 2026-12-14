@@ -4,3 +4,5 @@ export * from './fixtures';
 export * from './policy-table';
 export * from './in-memory-repositories';
 export * from './repository-contracts';
+export * from './fake-ports';
+export * from './dependencies';
