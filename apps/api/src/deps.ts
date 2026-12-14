@@ -15,6 +15,8 @@ export interface AppConfig {
   readonly cookieSecure: boolean;
   /** 세션 쿠키의 Max-Age(초). 브라우저를 닫아도 로그인이 유지되도록 지정한다. */
   readonly sessionMaxAgeSeconds: number;
+  /** Vercel cron 요청의 Authorization: Bearer 값. 없으면 cron 경로는 모든 요청을 거부한다. */
+  readonly cronSecret?: string;
 }
 
 export const defaultSessionMaxAgeSeconds = 60 * 60 * 24 * 30;

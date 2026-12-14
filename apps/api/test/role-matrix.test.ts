@@ -1,8 +1,15 @@
 import { errorBodySchema, loginRequestSchema } from '@gmep-hej/contracts';
-import { roles } from '@gmep-hej/core';
+import { roles, Unauthenticated } from '@gmep-hej/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noContent, type RouteModule } from '../src/routes/registrar';
-import { createTestApi, formatRoleMatrix, runRoleMatrix, undeclaredRoutes, type RoleMatrixRow } from './support';
+import {
+  createTestApi,
+  expectedDeniedStatus,
+  formatRoleMatrix,
+  runRoleMatrix,
+  undeclaredRoutes,
+  type RoleMatrixRow,
+} from './support';
 
 // 완료 기준 "승인 전 사용자가 명부·연락처를 API로도 조회 불가"의 증빙. 앱에 라우트를 추가하면 수정 없이 포함된다.
 
@@ -41,13 +48,13 @@ describe('역할 표: 등록된 모든 라우트 × 역할 4종', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('거부는 비로그인 401, 그 밖의 역할 403이고 본문에는 오류 본문만 있다', () => {
+  it('거부는 비로그인 401, 그 밖의 역할 403(비밀값을 요구하는 공개 경로는 모두 401)이고 본문에는 오류 본문만 있다', () => {
     for (const { route, cells } of rows) {
       for (const role of roles) {
         const cell = cells[role];
         if (cell.allowed) continue;
         const where = `${route.method} ${route.path} ${role}`;
-        expect(cell.status, where).toBe(role === 'anon' ? 401 : 403);
+        expect(cell.status, where).toBe(expectedDeniedStatus(route, role));
         expect(Object.keys(errorBodySchema.parse(cell.body)).sort(), where).toEqual(['code', 'message']);
       }
     }
@@ -83,5 +90,47 @@ describe('runRoleMatrix / formatRoleMatrix', () => {
       '|-----------------------------|---------------------|-------|---------|----------|-------|',
       '| POST /api/members/:id/probe | admin.approveMember | X 401 | X 403   | X 403    | O 422 |',
     ]);
+  });
+
+  it('비밀값을 요구하는 공개 경로는 비밀값 없이 모든 역할이 401이어야 일치로 적는다', async () => {
+    const modules: RouteModule[] = [
+      (r) =>
+        r.publicRoute({
+          method: 'GET',
+          path: '/probe-secret',
+          reason: '테스트용',
+          requiresSecret: 'PROBE_SECRET',
+          response: noContent,
+          handler: () => {
+            throw new Unauthenticated();
+          },
+        }),
+    ];
+
+    const rows = await runRoleMatrix(() => createTestApi({ modules }));
+
+    expect(formatRoleMatrix(rows).split('\n')[2]).toBe(
+      '| GET /api/probe-secret | 공개(PROBE_SECRET) | X 401 | X 401   | X 401    | X 401 |',
+    );
+    expect(rows[0]!.route.access).toEqual({ kind: 'public', reason: '테스트용', requiresSecret: 'PROBE_SECRET' });
+  });
+
+  it('비밀값을 요구하는 공개 경로가 비밀값 없이 허용되면 불일치로 적는다', async () => {
+    const modules: RouteModule[] = [
+      (r) =>
+        r.publicRoute({
+          method: 'GET',
+          path: '/probe-open',
+          reason: '테스트용',
+          requiresSecret: 'PROBE_SECRET',
+          response: noContent,
+          handler: () => {},
+        }),
+    ];
+
+    const rows = await runRoleMatrix(() => createTestApi({ modules }));
+
+    expect(rows[0]!.cells.anon).toMatchObject({ status: 204, allowed: true, expected: false });
+    expect(formatRoleMatrix(rows)).toContain('O 204 (불일치)');
   });
 });

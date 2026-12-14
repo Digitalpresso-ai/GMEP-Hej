@@ -41,6 +41,12 @@ describe('readConfig', () => {
     expect(createContainer({ PORT: '' }, { warn: () => {} }).port).toBe(8787);
   });
 
+  it('CRON_SECRET이 있으면 config에 넣고, 없거나 비어 있으면 넣지 않는다', () => {
+    expect(readConfig({ CRON_SECRET: 'fake-cron-secret' }).cronSecret).toBe('fake-cron-secret');
+    expect(readConfig({ CRON_SECRET: '  ' })).not.toHaveProperty('cronSecret');
+    expect(readConfig({})).not.toHaveProperty('cronSecret');
+  });
+
   it('COOKIE_SECURE와 SESSION_MAX_AGE_SECONDS를 반영하고 잘못된 기간은 기본값으로 둔다', () => {
     expect(readConfig({ APP_ORIGIN: 'https://app.example.test', COOKIE_SECURE: 'false' }).cookieSecure).toBe(false);
     expect(readConfig({ COOKIE_SECURE: 'true' }).cookieSecure).toBe(true);

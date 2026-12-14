@@ -34,10 +34,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const cookieSecure = cookieSecureText === undefined ? appOrigin.startsWith('https://') : cookieSecureText !== 'false';
   const maxAgeText = readText(env, 'SESSION_MAX_AGE_SECONDS');
   const maxAge = maxAgeText === undefined ? NaN : Number(maxAgeText);
+  const cronSecret = readText(env, 'CRON_SECRET');
   return {
     appOrigin,
     cookieSecure,
     sessionMaxAgeSeconds: Number.isInteger(maxAge) && maxAge > 0 ? maxAge : defaultSessionMaxAgeSeconds,
+    ...(cronSecret === undefined ? {} : { cronSecret }),
   };
 }
 

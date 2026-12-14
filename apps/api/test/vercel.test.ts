@@ -18,6 +18,14 @@ describe('Vercel 진입 파일', () => {
     expect(await res.json()).toEqual({ status: 'ok' });
   });
 
+  it('CRON_SECRET 없이 만든 앱에서 /api/cron/keepalive는 비밀값 헤더가 있어도 401', async () => {
+    const res = await createVercelApp({}).fetch(
+      new Request('https://app.example.test/api/cron/keepalive', { headers: { authorization: 'Bearer ' } }),
+    );
+
+    expect(res.status).toBe(401);
+  });
+
   it('모듈이 만든 앱도 /api/health에 200으로 응답한다', async () => {
     const res = await app.fetch(new Request('https://app.example.test/api/health'));
 

@@ -88,11 +88,16 @@ export interface PublicRouteSpec<B, Q, P, O> extends RouteSpecBase<B, Q, P, O> {
   readonly action?: never;
   /** 정책 표에 행동이 없는데도 공개하는 이유. 역할 표 출력에 함께 기록한다. */
   readonly reason: string;
+  /**
+   * 세션 대신 확인하는 비밀값의 설정 이름(예: 'CRON_SECRET'). 확인은 핸들러가 한다.
+   * 선언해 두면 역할 표 테스트가 "비밀값 없는 요청은 역할과 관계없이 401"을 기대값으로 쓴다.
+   */
+  readonly requiresSecret?: string;
 }
 
 export type RouteAccess =
   | { readonly kind: 'action'; readonly action: Action; readonly allowedRoles: readonly Role[] }
-  | { readonly kind: 'public'; readonly reason: string };
+  | { readonly kind: 'public'; readonly reason: string; readonly requiresSecret?: string };
 
 export interface RouteDeclaration {
   readonly method: HttpMethod;
@@ -194,7 +199,12 @@ export function createRegistrar(api: Pick<Hono<AppEnv>, 'on'>, deps: AppDeps, ba
 
   const registrar: RouteRegistrar = {
     route: (spec) => register(spec, { kind: 'action', action: spec.action, allowedRoles: allowedRoles(spec.action) }),
-    publicRoute: (spec) => register(spec, { kind: 'public', reason: spec.reason }),
+    publicRoute: (spec) =>
+      register(spec, {
+        kind: 'public',
+        reason: spec.reason,
+        ...(spec.requiresSecret === undefined ? {} : { requiresSecret: spec.requiresSecret }),
+      }),
   };
 
   return { registrar, declarations: declarations as readonly RouteDeclaration[] };

@@ -6,7 +6,7 @@ export interface RoleMatrixCell {
   readonly status: number;
   /** 401·403이 아니면 허용으로 본다(입력이 없어 422가 나와도 허용). */
   readonly allowed: boolean;
-  /** 권한 정책 표(공개 선언이면 모두 허용)에 따른 기대값 */
+  /** 권한 정책 표에 따른 기대값. 공개 선언이면 모두 허용, 비밀값을 요구하는 공개 선언이면 모두 거부(표는 비밀값 없이 요청한다) */
   readonly expected: boolean;
   /** 응답 본문(JSON). 거부 응답에 오류 본문 외의 데이터가 없는지 확인할 때 쓴다. */
   readonly body: unknown;
@@ -37,7 +37,14 @@ export function samplePath(path: string): string {
 }
 
 export function expectedAllowed(route: RouteDeclaration, role: Role): boolean {
-  return route.access.kind === 'public' || route.access.allowedRoles.includes(role);
+  if (route.access.kind === 'public') return route.access.requiresSecret === undefined;
+  return route.access.allowedRoles.includes(role);
+}
+
+/** 거부될 때의 상태. 비밀값을 요구하는 경로는 세션이 아니라 비밀값으로 판정하므로 역할과 관계없이 401이다. */
+export function expectedDeniedStatus(route: RouteDeclaration, role: Role): 401 | 403 {
+  if (route.access.kind === 'public' && route.access.requiresSecret !== undefined) return 401;
+  return role === 'anon' ? 401 : 403;
 }
 
 /**
@@ -70,7 +77,8 @@ export async function runRoleMatrix(createApi: () => TestApi): Promise<RoleMatri
 }
 
 function accessLabel(route: RouteDeclaration): string {
-  return route.access.kind === 'action' ? route.access.action : '공개';
+  if (route.access.kind === 'action') return route.access.action;
+  return route.access.requiresSecret === undefined ? '공개' : `공개(${route.access.requiresSecret})`;
 }
 
 function cellLabel(cell: RoleMatrixCell): string {
