@@ -7,6 +7,7 @@ import {
   optionalHttpsUrl,
   optionalText,
   emailSchema,
+  MESSAGES,
 } from './common';
 
 /**
@@ -15,7 +16,7 @@ import {
  */
 export const memberProfileInputShape = {
   name: boundedString(1, 50),
-  cohortId: idSchema,
+  cohortId: z.string({ error: '기수를 선택해 주세요.' }).min(1, { error: '기수를 선택해 주세요.' }),
   company: optionalText(100),
   title: optionalText(100),
   field: optionalText(100),
@@ -73,3 +74,28 @@ export type MyApplicationResponse = z.infer<typeof myApplicationResponseSchema>;
  */
 export const updateMyApplicationRequestSchema = z.object(memberProfileInputShape);
 export type UpdateMyApplicationRequest = z.infer<typeof updateMyApplicationRequestSchema>;
+
+/** 프로필 사진으로 올릴 수 있는 형식. 서버의 저장 경로 확장자와 맞춘다. */
+export const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+/** 사진 업로드 주소 요청. 파일은 받은 주소로 브라우저가 저장소에 직접 올린다. */
+export const photoUploadRequestSchema = z.object({
+  contentType: z.enum(PHOTO_CONTENT_TYPES, { error: 'JPG, PNG, WebP 사진만 올릴 수 있습니다.' }),
+});
+export type PhotoUploadRequest = z.infer<typeof photoUploadRequestSchema>;
+
+/** 서명된 업로드 주소. path는 업로드 후 사진 지정 요청에 그대로 보낸다. */
+export const photoUploadResponseSchema = z.object({
+  path: z.string().min(1),
+  url: z.string().min(1),
+});
+export type PhotoUploadResponse = z.infer<typeof photoUploadResponseSchema>;
+
+/** 내 프로필 사진 지정. null이면 사진을 지운다. */
+export const setPhotoRequestSchema = z.object({
+  path: z.string({ error: MESSAGES.invalid }).min(1, { error: MESSAGES.invalid }).max(300).nullable(),
+});
+export type SetPhotoRequest = z.infer<typeof setPhotoRequestSchema>;
+
+export const setPhotoResponseSchema = z.object({ photoUrl: z.string().nullable() });
+export type SetPhotoResponse = z.infer<typeof setPhotoResponseSchema>;

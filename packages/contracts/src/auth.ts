@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { emailSchema, idSchema, memberStatusSchema, passwordSchema, roleSchema } from './common';
+import {
+  emailSchema,
+  idSchema,
+  MESSAGES,
+  memberStatusSchema,
+  passwordSchema,
+  requiredString,
+  roleSchema,
+} from './common';
 import { memberProfileInputShape } from './members';
 
 export const signupRequestSchema = z.object({
@@ -7,14 +15,14 @@ export const signupRequestSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   // 개인정보 수집·이용 동의. true만 허용한다.
-  consent: z.literal(true),
+  consent: z.literal(true, { error: MESSAGES.consent }),
 });
 export type SignupRequest = z.infer<typeof signupRequestSchema>;
 
 export const loginRequestSchema = z.object({
   email: emailSchema,
   // 로그인에서는 형식 대신 값이 있는지만 확인한다.
-  password: z.string().min(1).max(72),
+  password: requiredString(72),
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
@@ -23,13 +31,13 @@ export type PasswordResetMailRequest = z.infer<typeof passwordResetMailRequestSc
 
 /** 재설정 메일 링크의 토큰으로 새 비밀번호를 설정한다. */
 export const passwordResetRequestSchema = z.object({
-  token: z.string().min(1),
+  token: requiredString(2000),
   newPassword: passwordSchema,
 });
 export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
 
 export const changePasswordRequestSchema = z.object({
-  currentPassword: z.string().min(1).max(72),
+  currentPassword: requiredString(72),
   newPassword: passwordSchema,
 });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
@@ -49,3 +57,7 @@ export const meResponseSchema = z.object({
   name: z.string().optional(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+/** 로그인 응답. 세션은 쿠키로만 주고 본문에는 /me와 같은 모양을 담는다. */
+export const loginResponseSchema = meResponseSchema;
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
