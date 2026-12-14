@@ -1,4 +1,11 @@
-import { meResponseSchema } from '@gmep-hej/contracts';
+import {
+  MESSAGES,
+  errorBodySchema,
+  meResponseSchema,
+  myApplicationResponseSchema,
+  photoUploadResponseSchema,
+  setPhotoResponseSchema,
+} from '@gmep-hej/contracts';
 import { makeMember } from '@gmep-hej/core/test-support';
 import { describe, expect, it } from 'vitest';
 import { createTestApi, roleMembers } from '../support';
@@ -46,5 +53,229 @@ describe('GET /api/me', () => {
 
     expect(await res.json()).toEqual({ role: 'anon' });
     expect(res.headers.get('set-cookie')).toMatch(/Max-Age=0/);
+  });
+});
+
+const applicationBody = {
+  name: '  새이름  ',
+  cohortId: 'cohort-2',
+  company: '새회사',
+  title: '',
+  link: 'https://example.test/new',
+  // 신청서 수정으로 바꿀 수 없는 필드는 무시한다.
+  email: 'changed@example.test',
+  status: 'approved',
+  isAdmin: true,
+};
+
+describe('GET /api/me/application', () => {
+  it('승인 대기 회원은 본인 신청서를 받지만 사진 조회 주소는 받지 않는다', async () => {
+    const t = createTestApi();
+    const member = roleMembers.pending;
+
+    const res = await t.request('pending', 'GET', '/api/me/application');
+    const body = myApplicationResponseSchema.parse(await res.json());
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      id: member.id,
+      name: member.name,
+      email: member.email,
+      phone: member.phone,
+      status: 'pending',
+      isAdmin: false,
+      createdAt: member.createdAt.toISOString(),
+      approvedAt: null,
+      photoUrl: null,
+    });
+    expect(t.deps.storage.viewRequests).toEqual([]);
+  });
+
+  it('승인 회원은 사진 조회 주소와 승인 시각을 받는다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('admin', 'GET', '/api/me/application');
+    const body = myApplicationResponseSchema.parse(await res.json());
+
+    expect(body).toMatchObject({
+      status: 'approved',
+      isAdmin: true,
+      approvedAt: roleMembers.admin.approvedAt!.toISOString(),
+      photoUrl: expect.stringContaining(roleMembers.admin.photoPath!),
+    });
+  });
+
+  it('반려 회원은 status rejected로 본인 신청서를 받는다', async () => {
+    const rejected = makeMember(9, { status: 'rejected' });
+    const t = createTestApi({ members: [rejected] });
+
+    const res = await t.request({ memberId: rejected.id }, 'GET', '/api/me/application');
+
+    expect(myApplicationResponseSchema.parse(await res.json()).status).toBe('rejected');
+  });
+
+  it('비로그인은 401', async () => {
+    const t = createTestApi();
+
+    expect((await t.request('anon', 'GET', '/api/me/application')).status).toBe(401);
+  });
+});
+
+describe('PUT /api/me/application', () => {
+  it('이름·기수·선택 항목을 전체 교체하고, 생략하거나 비운 항목은 null로 돌려준다', async () => {
+    const t = createTestApi();
+    const member = roleMembers.pending;
+
+    const res = await t.request('pending', 'PUT', '/api/me/application', { body: applicationBody });
+    const body = myApplicationResponseSchema.parse(await res.json());
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      name: '새이름',
+      cohortId: 'cohort-2',
+      cohortLabel: 'Hej 2기 (2027)',
+      company: '새회사',
+      title: null,
+      phone: null,
+      link: 'https://example.test/new',
+      email: member.email,
+      status: 'pending',
+      isAdmin: false,
+    });
+    const saved = await t.deps.members.findById(member.id);
+    expect(saved).toMatchObject({ name: '새이름', email: member.email, status: 'pending', isAdmin: false });
+    expect(saved).not.toHaveProperty('phone');
+  });
+
+  it('입력 오류는 칸별 한국어 문구와 함께 422이고 저장하지 않는다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'PUT', '/api/me/application', {
+      body: { name: 'a'.repeat(51), cohortId: '', link: 'http://example.test/plain', phone: 1 },
+    });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({
+      name: MESSAGES.tooLong(50),
+      cohortId: '기수를 선택해 주세요.',
+      link: MESSAGES.httpsUrl,
+      phone: MESSAGES.invalid,
+    });
+    expect(await t.deps.members.findById(roleMembers.approved.id)).toEqual(roleMembers.approved);
+  });
+
+  it('없는 기수는 cohortId 칸 오류로 422', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'PUT', '/api/me/application', {
+      body: { ...applicationBody, cohortId: 'cohort-x' },
+    });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({ cohortId: '기수를 다시 선택해 주세요.' });
+  });
+
+  it('비로그인은 입력을 보기 전에 401', async () => {
+    const t = createTestApi();
+
+    expect((await t.request('anon', 'PUT', '/api/me/application', { body: {} })).status).toBe(401);
+  });
+});
+
+describe('POST /api/me/photo/upload-url', () => {
+  it.each(['pending', 'approved'] as const)('%s는 본인 폴더의 서명된 업로드 주소를 받는다', async (role) => {
+    const t = createTestApi();
+    const member = roleMembers[role];
+
+    const res = await t.request(role, 'POST', '/api/me/photo/upload-url', { body: { contentType: 'image/png' } });
+    const body = photoUploadResponseSchema.parse(await res.json());
+
+    expect(res.status).toBe(200);
+    expect(body.path).toMatch(new RegExp(`^members/${member.id}/profile-[A-Za-z0-9_-]+\\.png$`));
+    expect(body.url).toContain(body.path);
+    expect(t.deps.storage.uploads).toEqual([{ path: body.path, contentType: 'image/png' }]);
+  });
+
+  it('허용하지 않은 형식은 contentType 칸 오류로 422이고 주소를 발급하지 않는다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'POST', '/api/me/photo/upload-url', { body: { contentType: 'image/gif' } });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({ contentType: 'JPG, PNG, WebP 사진만 올릴 수 있습니다.' });
+    expect(t.deps.storage.uploads).toEqual([]);
+  });
+
+  it('비로그인은 401', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('anon', 'POST', '/api/me/photo/upload-url', { body: { contentType: 'image/png' } });
+
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('PUT /api/me/photo', () => {
+  async function upload(t: ReturnType<typeof createTestApi>, role: 'pending' | 'approved'): Promise<string> {
+    const res = await t.request(role, 'POST', '/api/me/photo/upload-url', { body: { contentType: 'image/jpeg' } });
+    return photoUploadResponseSchema.parse(await res.json()).path;
+  }
+
+  it('승인 회원은 올린 사진을 지정하면 조회 주소를 받고 이전 사진 파일은 삭제된다', async () => {
+    const t = createTestApi();
+    const member = roleMembers.approved;
+    const path = await upload(t, 'approved');
+
+    const res = await t.request('approved', 'PUT', '/api/me/photo', { body: { path } });
+
+    expect(res.status).toBe(200);
+    expect(setPhotoResponseSchema.parse(await res.json()).photoUrl).toContain(path);
+    expect((await t.deps.members.findById(member.id))?.photoPath).toBe(path);
+    expect(t.deps.storage.deleted).toEqual([member.photoPath]);
+  });
+
+  it('승인 대기 회원도 지정할 수 있지만 조회 주소는 받지 않는다', async () => {
+    const t = createTestApi();
+    const path = await upload(t, 'pending');
+
+    const res = await t.request('pending', 'PUT', '/api/me/photo', { body: { path } });
+
+    expect(await res.json()).toEqual({ photoUrl: null });
+    expect((await t.deps.members.findById(roleMembers.pending.id))?.photoPath).toBe(path);
+  });
+
+  it('null이면 사진을 지운다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'PUT', '/api/me/photo', { body: { path: null } });
+
+    expect(await res.json()).toEqual({ photoUrl: null });
+    expect((await t.deps.members.findById(roleMembers.approved.id))?.photoPath).toBeNull();
+  });
+
+  it('다른 회원 폴더의 경로는 path 칸 오류로 422이고 저장하지 않는다', async () => {
+    const t = createTestApi();
+    const others = await upload(t, 'pending');
+
+    const res = await t.request('approved', 'PUT', '/api/me/photo', { body: { path: others } });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({ path: '사진을 다시 올려 주세요.' });
+    expect((await t.deps.members.findById(roleMembers.approved.id))?.photoPath).toBe(roleMembers.approved.photoPath);
+  });
+
+  it('path가 없으면 422', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'PUT', '/api/me/photo', { body: {} });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({ path: MESSAGES.invalid });
+  });
+
+  it('비로그인은 401', async () => {
+    const t = createTestApi();
+
+    expect((await t.request('anon', 'PUT', '/api/me/photo', { body: { path: null } })).status).toBe(401);
   });
 });

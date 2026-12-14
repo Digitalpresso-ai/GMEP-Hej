@@ -9,12 +9,13 @@ import { authRoutes } from './routes/auth';
 import { cohortRoutes } from './routes/cohorts';
 import { healthRoutes } from './routes/health';
 import { meRoutes } from './routes/me';
+import { memberRoutes } from './routes/members';
 import { createRegistrar, type RouteDeclaration, type RouteModule } from './routes/registrar';
 
 export type { AppConfig, AppDeps, AppLogger } from './deps';
 
 /** 라우트 파일을 추가하면 이 목록에 넣는다. 역할 표 테스트가 자동으로 포함한다. */
-const routeModules: readonly RouteModule[] = [healthRoutes, authRoutes, cohortRoutes, meRoutes];
+const routeModules: readonly RouteModule[] = [healthRoutes, authRoutes, cohortRoutes, meRoutes, memberRoutes];
 
 export interface Api {
   readonly app: Hono<AppEnv>;
