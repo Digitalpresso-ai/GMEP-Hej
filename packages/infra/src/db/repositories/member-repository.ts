@@ -7,7 +7,7 @@ import {
 } from '@gmep-hej/core';
 import { and, asc, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../database';
-import { findPgError, pgErrorCodes, runIsolated } from '../pg-error';
+import { findPgError, inTransaction, pgErrorCodes, runIsolated } from '../pg-error';
 import { members } from '../schema';
 
 type MemberRow = typeof members.$inferSelect;
@@ -44,8 +44,22 @@ export class DrizzleMemberRepository implements MemberRepository {
     return this.count(eq(members.status, 'pending'));
   }
 
-  countAdmins(): Promise<number> {
-    return this.count(and(eq(members.status, 'approved'), eq(members.isAdmin, true)));
+  /**
+   * 트랜잭션 안에서는 관리자 행을 SELECT ... FOR UPDATE로 잠근 뒤 센다.
+   * 두 관리자가 동시에 서로를 해제하면 뒤에 온 트랜잭션이 앞 트랜잭션의 커밋까지 기다렸다가
+   * 바뀐 행으로 다시 세므로 관리자가 0명이 되지 않는다. 잠금 순서를 id로 고정해 교착을 피한다.
+   * 트랜잭션 밖(목록 화면의 숫자 등)에서는 잠그지 않고 센다.
+   */
+  async countAdmins(): Promise<number> {
+    const isAdmin = and(eq(members.status, 'approved'), eq(members.isAdmin, true));
+    if (!inTransaction(this.db)) return this.count(isAdmin);
+    const rows = await this.db
+      .select({ id: members.id })
+      .from(members)
+      .where(isAdmin)
+      .orderBy(sql`${members.id} collate "C"`)
+      .for('update');
+    return rows.length;
   }
 
   async save(member: Member): Promise<void> {

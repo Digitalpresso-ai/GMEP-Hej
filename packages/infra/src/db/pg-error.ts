@@ -37,6 +37,11 @@ export function findPgError(error: unknown): PgErrorInfo | undefined {
  * 같은 트랜잭션에서 작업을 계속할 수 있도록, 실패한 문장만 되돌린다. 트랜잭션 밖에서는 그대로 실행한다.
  */
 export function runIsolated<T>(db: Database, statement: (db: Database) => Promise<T>): Promise<T> {
-  if (is(db, PgTransaction)) return db.transaction((savepoint) => statement(savepoint));
+  if (inTransaction(db)) return db.transaction((savepoint) => statement(savepoint));
   return statement(db);
+}
+
+/** DrizzleUnitOfWork가 넘긴 트랜잭션 연결인지 */
+export function inTransaction(db: Database): boolean {
+  return is(db, PgTransaction);
 }
