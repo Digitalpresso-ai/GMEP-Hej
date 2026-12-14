@@ -56,6 +56,20 @@ describe('회원가입 화면', () => {
     ]);
   });
 
+  it('동의문은 탈퇴 시 즉시 삭제되는 것, 작성자 없이 남는 것, 이름 없이 남는 것과 공개 범위를 구분해 안내한다', async () => {
+    stubServer(() => json(201, {}));
+    renderJoin(async () => ME.anon);
+    const consent = await screen.findByLabelText('개인정보 수집·이용에 동의합니다*');
+    const detail = document.getElementById(consent.getAttribute('aria-describedby') ?? '');
+    const items = within(detail!).getAllByRole('listitem').map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
+    expect(items).toContain(
+      '보유 기간: 탈퇴할 때까지. 탈퇴하면 계정, 프로필, 연락처, 프로필 사진, 관심 표시를 즉시 삭제합니다. ' +
+        '올린 소식·Co-up·활동사진은 작성자 표시 없이 남고, 회비 납부 기록은 이름 없이 남습니다.',
+    );
+    expect(items).toContain('공개 범위: 연락처·프로필·게시물은 운영진이 승인한 동문에게만 보입니다.');
+    expect(detail!.textContent).not.toContain('탈퇴하면 즉시 삭제합니다.');
+  });
+
   it('필수 항목과 동의를 비우면 contracts와 같은 문구를 칸마다 보여 준다', async () => {
     const { calls } = stubServer(() => json(201, {}));
     renderJoin(async () => ME.anon);
