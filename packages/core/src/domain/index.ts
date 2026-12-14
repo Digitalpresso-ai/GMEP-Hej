@@ -13,3 +13,4 @@ export * from './image-content-type';
 // 영역별 폴더. 각 폴더의 index.ts가 그 영역의 파일을 다시 내보낸다.
 export * from './news-coup';
 
+export * from './photos';
