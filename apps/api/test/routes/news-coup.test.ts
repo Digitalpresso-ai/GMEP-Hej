@@ -151,6 +151,11 @@ describe('Co-up 라우트', () => {
     expect(achievement.status).toBe(201);
     expect(achievement.text).not.toContain('"photoPath"');
 
+    const saved = coupPostSchema.parse(achievement.json);
+    const edited = await send(t, 'approved', 'PUT', `/api/coups/${saved.id}`, { ...achievementBody, result: '바뀐 성과' });
+    expect(edited.status).toBe(200);
+    expect(t.deps.coups.all().find((post) => post.id === saved.id)).toMatchObject({ photoPath: path, result: '바뀐 성과' });
+
     const foreign = await send(t, 'approved', 'POST', '/api/coups', { ...achievementBody, photoPath: 'coup-photos/member-20/f.jpg' });
     expect(foreign.status).toBe(422);
     expect(errorBodySchema.parse(foreign.json).fields).toEqual({ photoPath: '사진을 다시 올려 주세요.' });
