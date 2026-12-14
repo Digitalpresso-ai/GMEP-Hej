@@ -27,10 +27,13 @@ describe('관리 메뉴 승인 대기 배지', () => {
   });
 
   it('관리자가 아니면 조회하지 않는다', async () => {
-    const { fn } = stubFetch(() => json(200, { pendingCount: 2 }));
+    const { calls } = stubFetch(() => json(200, { pendingCount: 2 }));
     renderApp(ME.approved);
     await screen.findByRole('link', { name: '회비' });
-    await waitFor(() => expect(fn).not.toHaveBeenCalled());
+    // 홈 화면이 /api/home을 요청하므로 호출 자체가 아니라 승인 대기 수 조회 주소만 확인한다.
+    await waitFor(() =>
+      expect(calls().map((c) => c.url)).not.toContain('/api/admin/applications/pending-count'),
+    );
     expect(screen.queryByLabelText(/승인 대기/)).toBeNull();
   });
 
