@@ -19,8 +19,10 @@
     "stack:stop": "supabase stop",
     "stack:status": "supabase status",
     "db:migrate:local": "node scripts/with-local-stack.mjs pnpm --filter @gmep-hej/infra run db:migrate",
+    "db:migrate:cloud": "pnpm --filter @gmep-hej/api run db:migrate:cloud",
     "admin:grant": "pnpm --filter @gmep-hej/api run admin:grant",
-    "admin:grant:local": "node scripts/with-local-stack.mjs pnpm --filter @gmep-hej/api run admin:grant"
+    "admin:grant:local": "node scripts/with-local-stack.mjs pnpm --filter @gmep-hej/api run admin:grant",
+    "admin:grant:cloud": "pnpm --filter @gmep-hej/api run admin:grant:cloud"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

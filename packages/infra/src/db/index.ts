@@ -8,3 +8,4 @@ export { DrizzleBylawsRepository } from './repositories/bylaws-repository';
 export { DrizzleDuesRepository } from './repositories/dues-repository';
 export { createDrizzleRepositories, DrizzleUnitOfWork } from './unit-of-work';
 export { initialCohorts, seedInitialCohorts } from './seed';
+export { listPublicTableRowSecurity, type TableRowSecurity } from './row-security';
