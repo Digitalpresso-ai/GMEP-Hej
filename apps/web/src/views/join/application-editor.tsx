@@ -13,6 +13,7 @@ import { useSession } from '../../session/session';
 import { PasswordSection } from './password-section';
 import { PhotoSection } from './photo-section';
 import { ProfileFields, useCohorts, type ProfileValues } from './profile-fields';
+import { WithdrawSection } from './withdraw-section';
 
 function valuesOf(application: MyApplicationResponse): ProfileValues {
   return {
@@ -30,7 +31,7 @@ function valuesOf(application: MyApplicationResponse): ProfileValues {
   };
 }
 
-/** 내 신청서: 프로필 수정, 프로필 사진, 비밀번호 변경. 승인 대기·승인 동문·관리자가 쓴다. */
+/** 내 신청서: 프로필 수정, 프로필 사진, 비밀번호 변경, 탈퇴. 승인 대기·승인 동문·관리자가 쓴다. */
 export function ApplicationEditor() {
   const { refresh } = useSession();
   const [application, setApplication] = useState<MyApplicationResponse | null>(null);
@@ -85,6 +86,10 @@ export function ApplicationEditor() {
       <section aria-labelledby="my-password">
         <SectionHeader title={<span id="my-password">비밀번호 변경</span>} />
         <PasswordSection />
+      </section>
+      <section aria-labelledby="my-withdraw">
+        <SectionHeader title={<span id="my-withdraw">탈퇴</span>} />
+        <WithdrawSection />
       </section>
     </div>
   );

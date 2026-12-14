@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changePassword, login, requestPasswordResetMail, resetPassword, signup } from '../../src/api/auth';
+import { changePassword, login, requestPasswordResetMail, resetPassword, signup, withdraw } from '../../src/api/auth';
 import { ApiError } from '../../src/api/client';
 import { json, noContent, stubFetch } from '../fetch-mock';
 
@@ -40,5 +40,11 @@ describe('auth API', () => {
       { url: '/api/auth/password-reset', method: 'POST', body: { token: 'tok', newPassword: 'newpassword' } },
       { url: '/api/auth/password', method: 'POST', body: { currentPassword: 'oldpassword', newPassword: 'newpassword' } },
     ]);
+  });
+
+  it('withdraw는 POST /api/me/withdraw로 현재 비밀번호를 보낸다', async () => {
+    const { calls } = stubFetch(() => noContent());
+    await withdraw({ currentPassword: 'oldpassword' });
+    expect(calls()[0]).toMatchObject({ url: '/api/me/withdraw', method: 'POST', body: { currentPassword: 'oldpassword' } });
   });
 });

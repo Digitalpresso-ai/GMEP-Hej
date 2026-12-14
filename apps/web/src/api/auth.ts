@@ -8,6 +8,7 @@ import {
   type PasswordResetRequest,
   type SignupRequest,
   type SignupResponse,
+  type WithdrawRequest,
 } from '@gmep-hej/contracts';
 import { apiRequest, apiSend } from './client';
 
@@ -39,4 +40,12 @@ export function resetPassword(body: PasswordResetRequest): Promise<void> {
 /** 로그인한 회원이 현재 비밀번호를 확인하고 새 비밀번호로 바꾼다. */
 export function changePassword(body: ChangePasswordRequest): Promise<void> {
   return apiSend('/api/auth/password', { method: 'POST', body });
+}
+
+/**
+ * 현재 비밀번호를 확인하고 탈퇴한다. 성공하면 서버가 세션 쿠키를 지우므로 useSession().refresh()로 상태를 다시 조회한다.
+ * 비밀번호가 틀리면 code 'validation'(currentPassword 칸), 마지막 관리자면 code 'conflict'.
+ */
+export function withdraw(body: WithdrawRequest): Promise<void> {
+  return apiSend('/api/me/withdraw', { method: 'POST', body });
 }
