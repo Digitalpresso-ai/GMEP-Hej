@@ -1,0 +1,5 @@
+<!-- 비밀번호 재설정 메일. RedirectTo는 API가 보낸 APP_ORIGIN/reset-password이고, web의 재설정 화면이 token_hash를 읽는다. -->
+<h2>비밀번호 재설정</h2>
+<p>GMEP Hej 동문회 비밀번호를 다시 설정하려면 아래 링크를 누르세요. 링크는 1시간 동안 한 번만 쓸 수 있습니다.</p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}">비밀번호 다시 설정하기</a></p>
+<p>요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.</p>
