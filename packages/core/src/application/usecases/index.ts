@@ -10,7 +10,9 @@ import { createSignUp, signUpAction } from './auth/sign-up';
 import { createViewMe, viewMeAction } from './auth/view-me';
 import { createListCohorts, listCohortsAction } from './cohorts/list-cohorts';
 import { createListMembers, listMembersAction } from './members/list-members';
+import { createUpdateOwnApplication, updateOwnApplicationAction } from './members/update-own-application';
 import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
+import { createViewOwnApplication, viewOwnApplicationAction } from './members/view-own-application';
 import type { UseCase, UseCaseDependencies } from './types';
 
 export type * from './types';
@@ -26,6 +28,8 @@ export * from './cohorts/list-cohorts';
 export * from './members/member-output';
 export * from './members/list-members';
 export * from './members/view-member-profile';
+export * from './members/view-own-application';
+export * from './members/update-own-application';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -44,4 +48,6 @@ export const useCases = [
   { name: 'listCohorts', action: listCohortsAction, create: createListCohorts },
   { name: 'listMembers', action: listMembersAction, create: createListMembers },
   { name: 'viewMemberProfile', action: viewMemberProfileAction, create: createViewMemberProfile },
+  { name: 'viewOwnApplication', action: viewOwnApplicationAction, create: createViewOwnApplication },
+  { name: 'updateOwnApplication', action: updateOwnApplicationAction, create: createUpdateOwnApplication },
 ] as const satisfies readonly UseCaseEntry[];
