@@ -1,6 +1,7 @@
 // 영역별 유스케이스를 둔다. 파일 하나에 유스케이스 하나.
 // useCases 목록에 등록한 유스케이스는 역할 표 테스트(test/application/usecases/role-table.test.ts)에 자동으로 포함된다.
 import type { Action } from '../../domain/policy';
+import { approveMemberAction, createApproveMember } from './admin/approve-member';
 import {
   countPendingApplicationsAction,
   createCountPendingApplications,
@@ -42,6 +43,7 @@ export * from './members/request-own-photo-upload';
 export * from './members/set-own-photo';
 export * from './admin/list-applications';
 export * from './admin/count-pending-applications';
+export * from './admin/approve-member';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -70,4 +72,5 @@ export const useCases = [
     action: countPendingApplicationsAction,
     create: createCountPendingApplications,
   },
+  { name: 'approveMember', action: approveMemberAction, create: createApproveMember },
 ] as const satisfies readonly UseCaseEntry[];
