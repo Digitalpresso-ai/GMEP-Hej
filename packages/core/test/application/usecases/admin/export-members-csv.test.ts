@@ -26,7 +26,7 @@ describe('회원 목록 CSV 내보내기', () => {
 
     const { csv, exportedOn } = await createExportMembersCsv(deps).execute(admin);
 
-    expect(csv.startsWith('﻿')).toBe(true);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(exportedOn).toBe('2026-12-14');
     expect(lines(csv)).toEqual([
       header,

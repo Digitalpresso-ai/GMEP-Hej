@@ -1,7 +1,7 @@
 // 회원 목록 CSV를 만드는 순수 함수. 관리자가 엑셀에서 여는 파일이다.
 
 /** 엑셀이 UTF-8로 읽게 하는 바이트 순서 표시 */
-export const csvByteOrderMark = '﻿';
+export const csvByteOrderMark = '\uFEFF';
 
 // 엑셀·구글 시트는 이 문자로 시작하는 셀을 수식으로 실행한다(CSV 수식 삽입).
 const formulaTriggers = ['=', '+', '-', '@', '\t', '\r', '\n'];

@@ -39,10 +39,10 @@ describe('CSV 본문', () => {
       ['회원1', '테스트회사, 1'],
     ]);
     expect(csv.startsWith(csvByteOrderMark)).toBe(true);
-    expect(csv).toBe('﻿이름,회사\r\n회원1,"테스트회사, 1"\r\n');
+    expect(csv).toBe('\uFEFF이름,회사\r\n회원1,"테스트회사, 1"\r\n');
   });
 
   it('행이 없으면 BOM만 있다', () => {
-    expect(toCsv([])).toBe('﻿');
+    expect(toCsv([])).toBe('\uFEFF');
   });
 });
