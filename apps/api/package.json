@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "admin:grant": "tsx src/ops/grant-admin-cli.ts"
   },
   "dependencies": {
     "@gmep-hej/contracts": "workspace:*",
