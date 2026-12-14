@@ -1,7 +1,8 @@
 import { Forbidden, Unauthenticated } from './errors';
 import type { Role, Viewer } from './viewer';
 
-// 개발 요청서 3-2 권한 표와 같은 내용을 유지한다. 행동을 추가하면 test/domain/policy.test.ts의 기대값 표에도 추가한다.
+// 개발 요청서 3-2 권한 표를 기준으로 하되, 사용자 결정으로 홈 요약·소식·Co-up·정관 열람을 승인 동문 이상으로 좁혔다
+// (3-2 표는 누구나 열람). 행동을 추가하면 test/domain/policy.test.ts의 기대값 표에도 추가한다.
 
 export interface PolicyRule {
   readonly roles: readonly Role[];
@@ -19,10 +20,7 @@ const owned = (roles: readonly Role[]): PolicyRule => ({ roles, ownerOnly: true 
 
 export const policy = {
   // 누구나
-  'home.viewSummary': open(everyone),
-  'news.list': open(everyone),
-  'coup.list': open(everyone),
-  'bylaws.view': open(everyone),
+  // 가입 화면의 기수 선택지라서 비로그인도 조회한다.
   'cohort.list': open(everyone),
   'auth.signUp': open(everyone),
   'auth.signIn': open(everyone),
@@ -43,6 +41,11 @@ export const policy = {
   // 승인 동문 이상
   'member.list': open(approvedUp),
   'member.viewProfile': open(approvedUp),
+  'home.viewSummary': open(approvedUp),
+  'news.list': open(approvedUp),
+  'coup.list': open(approvedUp),
+  'bylaws.view': open(approvedUp),
+  'bylaws.listRevisions': open(approvedUp),
   'news.create': open(approvedUp),
   'news.update': owned(approvedUp),
   'news.delete': owned(approvedUp),
@@ -53,6 +56,7 @@ export const policy = {
   'coup.listInterested': owned(approvedUp),
   'photo.list': open(approvedUp),
   'photo.create': open(approvedUp),
+  'photo.update': owned(approvedUp),
   'photo.delete': owned(approvedUp),
   'dues.view': open(approvedUp),
 
@@ -64,10 +68,15 @@ export const policy = {
   'admin.grantAdmin': open(adminOnly),
   'admin.revokeAdmin': open(adminOnly),
   'admin.exportMembersCsv': open(adminOnly),
+  // 관리 화면의 기수 목록(기수별 동문 수 포함)
+  'admin.listCohorts': open(adminOnly),
   'admin.updateCohorts': open(adminOnly),
   'admin.updateDuesSettings': open(adminOnly),
+  // 월별 납부 현황(누가 냈는지). 승인 동문은 dues.view로 본인 납부 여부와 납부율만 본다.
+  'admin.listDuesPayments': open(adminOnly),
   'admin.markDuesPaid': open(adminOnly),
   'admin.hidePost': open(adminOnly),
+  'admin.unhidePost': open(adminOnly),
   'admin.deletePost': open(adminOnly),
   'bylaws.revise': open(adminOnly),
 } as const satisfies Record<string, PolicyRule>;

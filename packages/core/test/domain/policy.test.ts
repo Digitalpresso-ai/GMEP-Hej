@@ -3,16 +3,13 @@ import { Forbidden, Unauthenticated } from '../../src/domain/errors';
 import { actions, allowedRoles, authorize, can, isOwnerOnly, type Action } from '../../src/domain/policy';
 import { anonymousViewer, roles, type Role, type Viewer } from '../../src/domain/viewer';
 
-// 개발 요청서 3-2 권한 표를 정책 파일과 따로 다시 적은 기대값이다.
+// 개발 요청서 3-2 권한 표를 정책 파일과 따로 다시 적은 기대값이다. 홈 요약·소식·Co-up·정관 열람은
+// 사용자 결정으로 승인 동문 이상으로 좁혔다(3-2 표는 누구나 열람).
 // O: 허용, X: 거부, 소유: 승인 동문은 본인 소유 대상만, 관리자는 모든 대상.
 type Cell = 'O' | 'X' | '소유';
 type Row = readonly [anon: Cell, pending: Cell, approved: Cell, admin: Cell];
 
 const expected: Record<string, Row> = {
-  'home.viewSummary': ['O', 'O', 'O', 'O'],
-  'news.list': ['O', 'O', 'O', 'O'],
-  'coup.list': ['O', 'O', 'O', 'O'],
-  'bylaws.view': ['O', 'O', 'O', 'O'],
   'cohort.list': ['O', 'O', 'O', 'O'],
   'auth.signUp': ['O', 'O', 'O', 'O'],
   'auth.signIn': ['O', 'O', 'O', 'O'],
@@ -29,6 +26,11 @@ const expected: Record<string, Row> = {
 
   'member.list': ['X', 'X', 'O', 'O'],
   'member.viewProfile': ['X', 'X', 'O', 'O'],
+  'home.viewSummary': ['X', 'X', 'O', 'O'],
+  'news.list': ['X', 'X', 'O', 'O'],
+  'coup.list': ['X', 'X', 'O', 'O'],
+  'bylaws.view': ['X', 'X', 'O', 'O'],
+  'bylaws.listRevisions': ['X', 'X', 'O', 'O'],
   'news.create': ['X', 'X', 'O', 'O'],
   'news.update': ['X', 'X', '소유', 'O'],
   'news.delete': ['X', 'X', '소유', 'O'],
@@ -39,6 +41,7 @@ const expected: Record<string, Row> = {
   'coup.listInterested': ['X', 'X', '소유', 'O'],
   'photo.list': ['X', 'X', 'O', 'O'],
   'photo.create': ['X', 'X', 'O', 'O'],
+  'photo.update': ['X', 'X', '소유', 'O'],
   'photo.delete': ['X', 'X', '소유', 'O'],
   'dues.view': ['X', 'X', 'O', 'O'],
 
@@ -49,10 +52,13 @@ const expected: Record<string, Row> = {
   'admin.grantAdmin': ['X', 'X', 'X', 'O'],
   'admin.revokeAdmin': ['X', 'X', 'X', 'O'],
   'admin.exportMembersCsv': ['X', 'X', 'X', 'O'],
+  'admin.listCohorts': ['X', 'X', 'X', 'O'],
   'admin.updateCohorts': ['X', 'X', 'X', 'O'],
   'admin.updateDuesSettings': ['X', 'X', 'X', 'O'],
+  'admin.listDuesPayments': ['X', 'X', 'X', 'O'],
   'admin.markDuesPaid': ['X', 'X', 'X', 'O'],
   'admin.hidePost': ['X', 'X', 'X', 'O'],
+  'admin.unhidePost': ['X', 'X', 'X', 'O'],
   'admin.deletePost': ['X', 'X', 'X', 'O'],
   'bylaws.revise': ['X', 'X', 'X', 'O'],
 };
@@ -125,5 +131,7 @@ describe('권한 정책 표', () => {
     expect(allowedRoles('member.list')).toEqual(['approved', 'admin']);
     expect(allowedRoles('news.update')).toEqual(['approved', 'admin']);
     expect(allowedRoles('auth.signIn')).toEqual(['anon', 'pending', 'approved', 'admin']);
+    expect(allowedRoles('news.list')).toEqual(['approved', 'admin']);
+    expect(allowedRoles('cohort.list')).toEqual(['anon', 'pending', 'approved', 'admin']);
   });
 });

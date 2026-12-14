@@ -7,7 +7,7 @@ import { createTestApi, roleMembers } from '../support';
 
 // 역할 수준별 행동 하나씩. 소유 조건 행동은 역할만 확인하고 소유 판정은 유스케이스가 한다.
 const levels: { label: string; action: Action; allowed: readonly Role[] }[] = [
-  { label: '누구나', action: 'news.list', allowed: ['anon', 'pending', 'approved', 'admin'] },
+  { label: '누구나', action: 'cohort.list', allowed: ['anon', 'pending', 'approved', 'admin'] },
   { label: '로그인 회원', action: 'auth.signOut', allowed: ['pending', 'approved', 'admin'] },
   { label: '승인 동문', action: 'member.list', allowed: ['approved', 'admin'] },
   { label: '관리자', action: 'admin.approveMember', allowed: ['admin'] },
