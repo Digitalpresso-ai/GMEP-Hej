@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    # 기본 브랜치. GitHub 저장소의 기본 브랜치를 바꾸면 이 목록도 바꾼다.
+    branches: [main, feat/stage-1]
+
+# 공개 저장소이므로 토큰은 읽기 권한만 준다. 비밀값을 쓰지 않는다.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # version을 생략하면 package.json의 packageManager(pnpm@10.11.0)를 쓴다.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Docker가 필요한 통합 테스트(pnpm test:integration)는 실행하지 않는다.
+      - run: pnpm test
+      - run: pnpm build
+      # Vercel과 같은 빌드 스크립트로 API 함수 번들까지 만들어 묶기 실패를 배포 전에 찾는다.
+      - run: node scripts/build-vercel-output.mjs --out "$RUNNER_TEMP/vercel-output"
