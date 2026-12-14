@@ -1,4 +1,4 @@
-import { PHOTO_MAX_FILES, PHOTO_MESSAGES, updatePhotoRequestSchema } from '@gmep-hej/contracts';
+import { PHOTO_MAX_FILES, PHOTO_MESSAGES, PHOTO_THUMBNAIL_LONG_EDGE, updatePhotoRequestSchema } from '@gmep-hej/contracts';
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { uploadActivityPhoto, type PreparedPhoto } from '../../api/photos';
 import { Button, buttonClass } from '../../components/button';
@@ -6,7 +6,7 @@ import { cx } from '../../components/cx';
 import { Dialog } from '../../components/dialog';
 import { FormActions, FormError, FormGrid, TextField } from '../../components/field';
 import { failureOf, validate, type FieldErrors } from '../../forms/validation';
-import { isPhotoContentType, preparePhoto } from './prepare-photo';
+import { isUploadPhotoType, shrinkPhoto } from '../../lib/shrink-photo';
 import { todayInSeoul } from './photo-format';
 
 export type PhotoUploadDialogProps = {
@@ -22,8 +22,8 @@ type Picked = { file: File; preview: string };
 
 function pickFiles(list: FileList | readonly File[]): { picked: File[]; notice: string | null } {
   const files = [...list];
-  const accepted = files.filter((file) => isPhotoContentType(file.type));
-  const rejected = files.filter((file) => !isPhotoContentType(file.type));
+  const accepted = files.filter((file) => isUploadPhotoType(file.type));
+  const rejected = files.filter((file) => !isUploadPhotoType(file.type));
   const notes: string[] = [];
   if (rejected.length > 0) notes.push(`${PHOTO_MESSAGES.fileRule} 제외한 파일: ${rejected.map((f) => f.name).join(', ')}`);
   if (accepted.length > PHOTO_MAX_FILES) notes.push(`한 번에 ${PHOTO_MAX_FILES}장까지 올릴 수 있어 앞의 ${PHOTO_MAX_FILES}장만 골랐습니다.`);
@@ -92,8 +92,8 @@ function UploadForm({ eventNames, onClose, onUploaded }: Omit<PhotoUploadDialogP
     const prepared: PreparedPhoto[] = [];
     const invalid: string[] = [];
     for (const { file } of picked) {
-      const result = await preparePhoto(file);
-      if (result.ok) prepared.push(result.photo);
+      const result = await shrinkPhoto(file, { thumbnailLongEdge: PHOTO_THUMBNAIL_LONG_EDGE });
+      if (result.ok) prepared.push({ original: result.photo, thumbnail: result.thumbnail });
       else invalid.push(file.name);
     }
     if (invalid.length > 0) {
