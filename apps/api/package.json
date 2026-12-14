@@ -1,0 +1,22 @@
+{
+  "name": "@gmep-hej/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gmep-hej/contracts": "workspace:*",
+    "@gmep-hej/core": "workspace:*",
+    "@gmep-hej/infra": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-validator": "^0.9.1",
+    "hono": "^5.0.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}
