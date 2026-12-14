@@ -14,6 +14,12 @@
   --brick: light-dark(#c8371e, #ef5a3e);
   --brick-ink: #fff;
   --soft: light-dark(#f3f1ed, #1c1a17);
+  /* 시안에 직접 적힌 색. 여러 화면이 함께 쓰므로 토큰으로 둔다. */
+  --ok: #2f6b5a;
+  --press: #3d3833;
+  --backdrop: rgb(20 18 16 / 0.55);
+  --nav-tint: rgb(255 255 255 / 0.07);
+  --mark: light-dark(#ffd9cf, #6b2416);
 }
 
 :root[data-theme="light"] {
@@ -37,6 +43,11 @@
   --color-brick: var(--brick);
   --color-brick-ink: var(--brick-ink);
   --color-soft: var(--soft);
+  --color-ok: var(--ok);
+  --color-press: var(--press);
+  --color-backdrop: var(--backdrop);
+  --color-nav-tint: var(--nav-tint);
+  --color-mark: var(--mark);
 }
 
 @theme {
@@ -65,8 +76,34 @@
     letter-spacing: -0.01em;
   }
 
+  html {
+    scroll-padding-top: 72px;
+  }
+
+  /* Tailwind preflight는 버튼 커서를 기본값으로 되돌린다. 시안은 pointer를 쓴다. */
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  a {
+    color: inherit;
+  }
+
   :focus-visible {
     outline: 3px solid var(--brick);
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
