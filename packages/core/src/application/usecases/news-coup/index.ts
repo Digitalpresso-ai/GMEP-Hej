@@ -13,6 +13,7 @@ import { createRequestCoupPhotoUpload, requestCoupPhotoUploadAction } from './re
 import { createSetCoupInterest, setCoupInterestAction } from './set-coup-interest';
 import { createUpdateCoup, updateCoupAction } from './update-coup';
 import { createUpdateNews, updateNewsAction } from './update-news';
+import { createViewHomeSummary, viewHomeSummaryAction } from './view-home-summary';
 
 export * from './post-people';
 export * from './news-output';
@@ -29,6 +30,7 @@ export * from './delete-coup';
 export * from './set-coup-interest';
 export * from './list-coup-interested';
 export * from './request-coup-photo-upload';
+export * from './view-home-summary';
 
 export const newsCoupUseCases: readonly UseCaseEntry[] = [
   { name: 'listNews', action: listNewsAction, create: createListNews },
@@ -43,4 +45,5 @@ export const newsCoupUseCases: readonly UseCaseEntry[] = [
   { name: 'setCoupInterest', action: setCoupInterestAction, create: createSetCoupInterest },
   { name: 'listCoupInterested', action: listCoupInterestedAction, create: createListCoupInterested },
   { name: 'requestCoupPhotoUpload', action: requestCoupPhotoUploadAction, create: createRequestCoupPhotoUpload },
+  { name: 'viewHomeSummary', action: viewHomeSummaryAction, create: createViewHomeSummary },
 ];
