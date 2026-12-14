@@ -11,3 +11,4 @@ export * from './content-contract-seed';
 // 영역별 폴더
 export * from './news-coup';
 export * from './photos';
+export * from './bylaws-dues';
