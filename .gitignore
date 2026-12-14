@@ -20,6 +20,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
+.vercel/
 
 # Supabase CLI가 로컬 스택 상태를 기록하는 폴더
 supabase/.branches/
