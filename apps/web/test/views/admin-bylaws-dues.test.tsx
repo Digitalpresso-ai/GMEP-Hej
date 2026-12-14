@@ -41,6 +41,7 @@ describe('관리 탭', () => {
       ['회비 납부', 'false'],
       ['기수 목록', 'false'],
       ['회비 안내', 'false'],
+      ['게시물 관리', 'false'],
     ]);
     expect(await screen.findByRole('group', { name: '신청 상태' })).toBeTruthy();
     expect(calls().map((c) => c.url)).toEqual(['/api/admin/applications']);

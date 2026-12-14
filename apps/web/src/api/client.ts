@@ -92,3 +92,16 @@ export async function apiRequest<T>(path: string, schema: ResponseSchema<T>, opt
 export async function apiSend(path: string, options: RequestOptions = {}): Promise<void> {
   await send(path, options);
 }
+
+export type DownloadedFile = {
+  blob: Blob;
+  /** Content-Disposition의 filename 값. 없으면 null */
+  fileName: string | null;
+};
+
+/** 파일 응답(CSV 등)을 받는다. 실패 응답은 JSON 오류 본문이라 다른 요청과 같은 ApiError가 된다. */
+export async function apiDownload(path: string, options: Pick<RequestOptions, 'signal'> = {}): Promise<DownloadedFile> {
+  const response = await send(path, options);
+  const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '');
+  return { blob: await response.blob(), fileName: match?.[1] ?? null };
+}
