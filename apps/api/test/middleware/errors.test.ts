@@ -73,6 +73,41 @@ describe('오류 변환', () => {
     expect(log).not.toContain('member1@example.test');
   });
 
+  it('DB 쿼리 오류는 쿼리 값과 DB 메시지 없이 SQL 문장, SQLSTATE 코드, 제약 이름만 기록한다', async () => {
+    // Drizzle은 드라이버 오류를 query·params 속성과 "Failed query: ...\nparams: 값들" 메시지를 가진 오류로 감싼다.
+    const values = ['회원1', 'member1@example.test', '010-0000-0001', 'https://example.test/member1'];
+    const driverError = Object.assign(new Error('new row for relation "members" violates check constraint "members_city_check"'), {
+      name: 'PostgresError',
+      code: '23514',
+      severity: 'ERROR',
+      routine: 'ExecConstraints',
+      constraint_name: 'members_city_check',
+      table_name: 'members',
+      detail: `Failing row contains (${values.join(', ')}).`,
+    });
+    const query = 'insert into "members" ("name", "email", "phone", "link") values ($1, $2, $3, $4)';
+    const queryError = Object.assign(new Error(`Failed query: ${query}\nparams: ${values.join(',')}`), {
+      query,
+      params: values,
+      cause: driverError,
+    });
+    const { app, logged } = appThrowing(queryError);
+
+    const res = await app.request('/boom');
+
+    expect(res.status).toBe(500);
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({
+      event: 'unhandled_error',
+      query,
+      cause: { name: 'PostgresError', code: '23514', constraint_name: 'members_city_check', table_name: 'members' },
+    });
+    expect(logged[0]!.stack).toEqual(expect.stringMatching(/^ {4}at /));
+    const log = JSON.stringify(logged);
+    for (const value of values) expect(log).not.toContain(value);
+    expect(log).not.toContain('Failing row');
+  });
+
   it('Error가 아닌 값을 던져도 500 고정 문구로 응답한다', async () => {
     const { app } = appThrowing('plain string');
 
