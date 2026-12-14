@@ -1,0 +1,12 @@
+# 개인정보가 포함된 원본 자료. 공개 저장소에 올리지 않는다.
+docs/requirements/.original/
+docs/requirements/모바일 미리보기.png
+docs/requirements/index.html
+
+# 결정 기록에 회사 서비스용 메일 주소가 있어 공개 저장소에서 제외한다.
+.devharness/decisions/
+
+# 문서 승인 요청 기록. 로컬 절대 경로가 들어 있다.
+.devharness/doc-requests/
+
+.DS_Store
