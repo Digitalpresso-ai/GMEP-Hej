@@ -55,6 +55,7 @@ export const PROFILE: MemberProfile = {
   offer: '스마트팩토리 실증 현장 연결',
 };
 
+/** 관리자용 목록: 승인 대기·반려 신청 뒤에 승인 동문(관리자 포함, 박관리는 ME.admin 본인). */
 export const APPLICATIONS: ApplicationItem[] = [
   {
     id: 'a1',
@@ -81,6 +82,45 @@ export const APPLICATIONS: ApplicationItem[] = [
     isAdmin: false,
     createdAt: '2026-11-20T09:00:00+09:00',
     approvedAt: null,
+  },
+  {
+    id: 'm-admin',
+    name: '박관리',
+    cohortId: 'c1',
+    cohortLabel: 'Hej 1기 (2026)',
+    company: null,
+    title: null,
+    email: 'admin@example.test',
+    status: 'approved',
+    isAdmin: true,
+    createdAt: '2026-03-01T09:00:00+09:00',
+    approvedAt: '2026-03-01T10:00:00+09:00',
+  },
+  {
+    id: 'm1',
+    name: '홍길동',
+    cohortId: 'c1',
+    cohortLabel: 'Hej 1기 (2026)',
+    company: '가나다로보틱스',
+    title: '대표',
+    email: 'hong@example.test',
+    status: 'approved',
+    isAdmin: false,
+    createdAt: '2026-03-02T09:00:00+09:00',
+    approvedAt: '2026-03-03T09:00:00+09:00',
+  },
+  {
+    id: 'm3',
+    name: '이수진',
+    cohortId: 'c1',
+    cohortLabel: 'Hej 1기 (2026)',
+    company: null,
+    title: null,
+    email: 'sujin@example.test',
+    status: 'approved',
+    isAdmin: true,
+    createdAt: '2026-03-05T09:00:00+09:00',
+    approvedAt: '2026-03-06T09:00:00+09:00',
   },
 ];
 

@@ -1,4 +1,4 @@
-import type { MemberStatus } from '@gmep-hej/contracts';
+import type { ApplicationItem, MemberStatus } from '@gmep-hej/contracts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   approveMember,
@@ -9,7 +9,6 @@ import {
   revokeApproval,
 } from '../../api/admin';
 import { ApiError } from '../../api/client';
-import { listMembers } from '../../api/members';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { ConfirmDialog } from '../../components/dialog';
@@ -22,18 +21,8 @@ import { failureOf, isAbort } from '../../forms/validation';
 import { useSession } from '../../session/session';
 import { usePendingCount } from '../../shell/pending-count';
 
-/** 관리 목록의 한 줄. 신청(승인 대기·반려)은 신청 목록에서, 승인 동문은 명부에서 가져온다. */
-export type AdminRow = {
-  id: string;
-  name: string;
-  cohortLabel: string;
-  company: string | null;
-  title: string | null;
-  /** 가입 이메일. 명부에서 온 승인 동문은 없다. */
-  email: string | null;
-  status: MemberStatus;
-  createdAt: string | null;
-};
+/** 관리 목록의 한 줄. 세 탭(승인 대기·반려·승인 동문) 모두 관리자용 신청 목록에서 가져온다. */
+export type AdminRow = ApplicationItem;
 
 export type AdminAction = 'approve' | 'reject' | 'revokeApproval' | 'grantAdmin' | 'revokeAdmin';
 
@@ -65,38 +54,12 @@ const confirmCopy: Record<Exclude<AdminAction, 'approve'>, { title: (name: strin
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 
-function formatDate(iso: string | null): string | null {
-  if (!iso) return null;
+function formatDate(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
 
 type Loaded = { rows: AdminRow[] };
-
-async function loadRows(signal: AbortSignal): Promise<AdminRow[]> {
-  const [applications, members] = await Promise.all([listApplications(signal), listMembers(signal)]);
-  const fromApplications: AdminRow[] = applications.map((a) => ({
-    id: a.id,
-    name: a.name,
-    cohortLabel: a.cohortLabel,
-    company: a.company,
-    title: a.title,
-    email: a.email,
-    status: a.status,
-    createdAt: a.createdAt,
-  }));
-  const fromMembers: AdminRow[] = members.map((m) => ({
-    id: m.id,
-    name: m.name,
-    cohortLabel: m.cohortLabel,
-    company: m.company,
-    title: m.title,
-    email: null,
-    status: 'approved',
-    createdAt: null,
-  }));
-  return [...fromApplications, ...fromMembers];
-}
 
 async function run(action: AdminAction, row: AdminRow): Promise<{ message: string; isAdmin?: boolean }> {
   switch (action) {
@@ -136,12 +99,10 @@ export function AdminPanel() {
   const [filter, setFilter] = useState<MemberStatus>('pending');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<{ action: Exclude<AdminAction, 'approve'>; row: AdminRow } | null>(null);
-  // 목록 응답에 관리자 여부가 없어, 이 화면에서 확인한 값만 기억한다. 나 자신은 관리자다.
-  const [adminFlags, setAdminFlags] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const controller = new AbortController();
-    loadRows(controller.signal).then(
+    listApplications(controller.signal).then(
       (rows) => {
         setLoaded({ rows });
         setError(null);
@@ -168,7 +129,11 @@ export function AdminPanel() {
       setBusy(true);
       try {
         const result = await run(action, row);
-        if (result.isAdmin !== undefined) setAdminFlags((prev) => ({ ...prev, [row.id]: result.isAdmin as boolean }));
+        const { isAdmin } = result;
+        // 다시 불러오기 전에도 버튼이 지정·해제 결과에 맞게 바뀌도록 응답의 관리자 여부를 바로 반영한다.
+        if (isAdmin !== undefined) {
+          setLoaded((prev) => prev && { rows: prev.rows.map((r) => (r.id === row.id ? { ...r, isAdmin } : r)) });
+        }
         toast(result.message);
       } catch (cause) {
         if (cause instanceof ApiError && cause.code === 'unauthenticated') void refreshSession();
@@ -197,7 +162,6 @@ export function AdminPanel() {
   }
 
   const rows = loaded.rows.filter((row) => row.status === filter);
-  const flagOf = (row: AdminRow): boolean | undefined => (row.id === me.memberId ? true : adminFlags[row.id]);
 
   return (
     <>
@@ -220,7 +184,6 @@ export function AdminPanel() {
               <AdminRowCard
                 row={row}
                 isSelf={row.id === me.memberId}
-                isAdmin={flagOf(row)}
                 busy={busy}
                 onAction={(action) => {
                   if (action === 'approve') void perform(action, row);
@@ -256,13 +219,11 @@ const emptyCopy: Record<MemberStatus, string> = {
 type AdminRowCardProps = {
   row: AdminRow;
   isSelf: boolean;
-  /** 이 화면에서 확인한 관리자 여부. 모르면 undefined */
-  isAdmin: boolean | undefined;
   busy: boolean;
   onAction: (action: AdminAction) => void;
 };
 
-function AdminRowCard({ row, isSelf, isAdmin, busy, onAction }: AdminRowCardProps) {
+function AdminRowCard({ row, isSelf, busy, onAction }: AdminRowCardProps) {
   const work = [row.company, row.title].filter(Boolean).join(' · ');
   const applied = formatDate(row.createdAt);
   const button = (action: AdminAction, label: string, variant?: 'primary' | 'danger') => (
@@ -277,14 +238,12 @@ function AdminRowCard({ row, isSelf, isAdmin, busy, onAction }: AdminRowCardProp
         {isSelf ? <span className="ml-1.5 text-[14px] text-mute">(나)</span> : null}
         <div>
           <Tag tone="strong">{row.cohortLabel}</Tag>
-          {isAdmin ? <Tag>관리자</Tag> : null}
+          {row.isAdmin ? <Tag>관리자</Tag> : null}
         </div>
         {work ? <p className="text-[14px]">{work}</p> : null}
-        {row.email || applied ? (
-          <p className="text-[14px] text-mute">
-            {[row.email, applied ? `${applied} 신청` : null].filter(Boolean).join(' · ')}
-          </p>
-        ) : null}
+        <p className="text-[14px] text-mute">
+          {[row.email, applied ? `${applied} 신청` : null].filter(Boolean).join(' · ')}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {row.status === 'pending' ? (
@@ -294,12 +253,16 @@ function AdminRowCard({ row, isSelf, isAdmin, busy, onAction }: AdminRowCardProp
           </>
         ) : null}
         {row.status === 'rejected' ? button('approve', '승인', 'primary') : null}
+        {/* 관리자는 해제한 뒤에야 승인을 취소할 수 있어, 관리자 행에는 해제만 둔다. */}
         {row.status === 'approved' && !isSelf ? (
-          <>
-            {isAdmin !== true ? button('revokeApproval', '승인 취소', 'danger') : null}
-            {isAdmin !== true ? button('grantAdmin', '관리자 지정') : null}
-            {isAdmin !== false ? button('revokeAdmin', '관리자 해제') : null}
-          </>
+          row.isAdmin ? (
+            button('revokeAdmin', '관리자 해제')
+          ) : (
+            <>
+              {button('revokeApproval', '승인 취소', 'danger')}
+              {button('grantAdmin', '관리자 지정')}
+            </>
+          )
         ) : null}
       </div>
     </Card>

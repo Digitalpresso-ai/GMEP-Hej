@@ -14,7 +14,7 @@ import { apiRequest } from './client';
 const memberPath = (memberId: string, action: string) =>
   `/api/admin/members/${encodeURIComponent(memberId)}/${action}`;
 
-/** 승인 대기·반려 상태의 가입 신청 목록(관리자 전용). */
+/** 승인 대기·반려 신청과 승인 동문 목록(관리자 전용). 관리자 여부와 승인 시각을 함께 받는다. */
 export function listApplications(signal?: AbortSignal): Promise<ApplicationItem[]> {
   return apiRequest('/api/admin/applications', applicationListResponseSchema, { signal });
 }

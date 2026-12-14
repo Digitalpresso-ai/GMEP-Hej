@@ -1,4 +1,4 @@
-import type { MemberCard } from '@gmep-hej/contracts';
+import type { ApplicationItem } from '@gmep-hej/contracts';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { App } from '../../src/app';
@@ -6,17 +6,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminView } from '../../src/views/admin/admin-view';
 import { json, stubFetch } from '../fetch-mock';
-import { APPLICATIONS, MEMBERS } from '../fixtures';
+import { APPLICATIONS } from '../fixtures';
 import { ME, renderWithSession } from '../support';
-
-const SELF: MemberCard = { ...(MEMBERS[2] as MemberCard), id: 'm-admin', name: '박관리' };
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>;
 
-function stubServer(action: Handler = () => json(200, { memberId: 'x', status: 'approved' })) {
+function stubServer(action: Handler = () => json(200, { memberId: 'x', status: 'approved' }), rows: () => ApplicationItem[] = () => APPLICATIONS) {
   return stubFetch((url, init) => {
-    if (url === '/api/admin/applications') return json(200, APPLICATIONS);
-    if (url === '/api/members') return json(200, [MEMBERS[0], SELF]);
+    if (url === '/api/admin/applications') return json(200, rows());
     if (url.startsWith('/api/admin/members/')) return action(url, init);
     return json(404, { code: 'not_found', message: '없음' });
   });
@@ -41,11 +38,18 @@ describe('관리 화면', () => {
     stubServer();
     renderWithSession(<AdminView />, ME.admin, '/admin');
     const chips = await screen.findByRole('group', { name: '신청 상태' });
-    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['승인 대기 1', '반려 1', '승인 동문 2']);
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['승인 대기 1', '반려 1', '승인 동문 3']);
     expect(within(list()).getByText('최민지')).toBeTruthy();
     expect(within(list()).getByText(/minji@example.test/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '최민지 승인' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '최민지 반려' })).toBeTruthy();
+  });
+
+  it('세 탭 모두 관리자용 목록 하나로 채우고 동문 명부는 부르지 않는다', async () => {
+    const { calls } = stubServer();
+    renderWithSession(<AdminView />, ME.admin, '/admin');
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
+    expect(calls().map((c) => c.url)).toEqual(['/api/admin/applications']);
   });
 
   it('승인하면 요청 후 목록을 다시 불러오고 알림을 띄운다', async () => {
@@ -104,30 +108,84 @@ describe('관리 화면', () => {
     await waitFor(() => expect(status()).toBe('정우성님을 승인했습니다'));
   });
 
-  it('승인 동문은 승인 취소·관리자 지정·해제를 할 수 있고, 나 자신에게는 버튼이 없다', async () => {
-    const { calls } = stubServer((url) =>
-      url.endsWith('grant-admin') ? json(200, { memberId: 'm1', isAdmin: true }) : json(200, { memberId: 'm1', status: 'pending' }),
-    );
+  it('승인 동문에도 가입 이메일과 신청일을 보여 주고, 관리자 여부에 맞는 버튼만 둔다', async () => {
+    stubServer();
     renderWithSession(<AdminView />, ME.admin, '/admin');
-    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
+    expect(within(list()).getAllByRole('listitem').map((li) => within(li).getByText(/^(박관리|홍길동|이수진)$/).textContent)).toEqual([
+      '박관리',
+      '홍길동',
+      '이수진',
+    ]);
+
+    const member = within(list()).getByText('홍길동').closest('li') as HTMLElement;
+    expect(within(member).getByText('hong@example.test · 2026. 3. 2. 신청')).toBeTruthy();
+    expect(within(member).queryByText('관리자')).toBeNull();
+    expect(within(member).getAllByRole('button').map((b) => b.textContent)).toEqual(['승인 취소', '관리자 지정']);
+
+    const otherAdmin = within(list()).getByText('이수진').closest('li') as HTMLElement;
+    expect(within(otherAdmin).getByText(/sujin@example.test/)).toBeTruthy();
+    expect(within(otherAdmin).getByText('관리자')).toBeTruthy();
+    expect(within(otherAdmin).getAllByRole('button').map((b) => b.textContent)).toEqual(['관리자 해제']);
+
     const self = within(list()).getByText('박관리').closest('li') as HTMLElement;
     expect(within(self).queryAllByRole('button')).toHaveLength(0);
     expect(within(self).getByText('관리자')).toBeTruthy();
+    expect(within(self).getByText(/admin@example.test/)).toBeTruthy();
+  });
+
+  it('관리자 지정·해제 결과로 버튼을 바꾼다', async () => {
+    // 서버처럼 지정·해제가 다음 목록에 반영되게 한다.
+    let rows = APPLICATIONS;
+    const { calls } = stubServer(
+      (url) => {
+        const isAdmin = url.endsWith('grant-admin');
+        rows = rows.map((r) => (r.id === 'm1' ? { ...r, isAdmin } : r));
+        return json(200, { memberId: 'm1', isAdmin });
+      },
+      () => rows,
+    );
+    renderWithSession(<AdminView />, ME.admin, '/admin');
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
 
     await userEvent.click(screen.getByRole('button', { name: '홍길동 관리자 지정' }));
     await userEvent.click(within(screen.getByRole('dialog', { name: '홍길동님을 관리자로 지정할까요?' })).getByRole('button', { name: '지정' }));
     await waitFor(() => expect(status()).toBe('홍길동님을 관리자로 지정했습니다'));
-    // 관리자로 확인된 동문은 지정·승인 취소 대신 해제만 보인다.
+    // 관리자가 된 동문은 지정·승인 취소 대신 해제만 보인다.
     expect(screen.queryByRole('button', { name: '홍길동 관리자 지정' })).toBeNull();
     expect(screen.queryByRole('button', { name: '홍길동 승인 취소' })).toBeNull();
     expect(screen.getByRole('button', { name: '홍길동 관리자 해제' })).toBeTruthy();
     expect(calls().some((c) => c.url === '/api/admin/members/m1/grant-admin')).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: '홍길동 관리자 해제' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '해제' }));
+    await waitFor(() => expect(status()).toBe('홍길동님의 관리자 권한을 해제했습니다'));
+    expect(await screen.findByRole('button', { name: '홍길동 관리자 지정' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '홍길동 관리자 해제' })).toBeNull();
+  });
+
+  it('지정 응답을 받으면 목록을 다시 불러오기 전에도 버튼을 바꾼다', async () => {
+    let reloads = 0;
+    stubFetch((url) => {
+      if (url === '/api/admin/applications') {
+        reloads += 1;
+        // 다시 불러온 목록은 끝나지 않게 해, 화면이 지정 응답만으로 바뀌는지 본다.
+        return reloads === 1 ? json(200, APPLICATIONS) : new Promise<Response>(() => {});
+      }
+      return json(200, { memberId: 'm1', isAdmin: true });
+    });
+    renderWithSession(<AdminView />, ME.admin, '/admin');
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
+    await userEvent.click(screen.getByRole('button', { name: '홍길동 관리자 지정' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '지정' }));
+    expect(await screen.findByRole('button', { name: '홍길동 관리자 해제' })).toBeTruthy();
+    expect(reloads).toBe(2);
   });
 
   it('승인 취소는 확인 후 요청한다', async () => {
     const { calls } = stubServer(() => json(200, { memberId: 'm1', status: 'pending' }));
     renderWithSession(<AdminView />, ME.admin, '/admin');
-    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
     await userEvent.click(screen.getByRole('button', { name: '홍길동 승인 취소' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '승인 취소' }));
     await waitFor(() => expect(status()).toBe('홍길동님의 승인을 취소했습니다'));
@@ -137,8 +195,8 @@ describe('관리 화면', () => {
   it('서버가 거부하면 서버 문구를 알림으로 보여 준다', async () => {
     stubServer(() => json(409, { code: 'conflict', message: '관리자가 아닙니다.' }));
     renderWithSession(<AdminView />, ME.admin, '/admin');
-    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 2' }));
-    await userEvent.click(screen.getByRole('button', { name: '홍길동 관리자 해제' }));
+    await userEvent.click(await screen.findByRole('button', { name: '승인 동문 3' }));
+    await userEvent.click(screen.getByRole('button', { name: '이수진 관리자 해제' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '해제' }));
     await waitFor(() => expect(status()).toBe('관리자가 아닙니다.'));
   });
@@ -161,7 +219,6 @@ describe('관리 화면', () => {
     stubFetch((url) => {
       if (url === '/api/admin/applications/pending-count') return json(200, { pendingCount });
       if (url === '/api/admin/applications') return json(200, APPLICATIONS);
-      if (url === '/api/members') return json(200, [SELF]);
       pendingCount = 0;
       return json(200, { memberId: 'a1', status: 'approved', approvedAt: '2026-12-14T09:00:00+09:00', mailSent: true });
     });

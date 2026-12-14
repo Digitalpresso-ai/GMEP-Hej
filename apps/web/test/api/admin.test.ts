@@ -16,9 +16,9 @@ afterEach(() => {
 });
 
 describe('admin API', () => {
-  it('신청 목록과 승인 대기 수를 조회한다', async () => {
+  it('신청·승인 동문 목록과 승인 대기 수를 조회한다', async () => {
     const { calls } = stubFetch((url) => (url.endsWith('pending-count') ? json(200, { pendingCount: 3 }) : json(200, APPLICATIONS)));
-    await expect(listApplications()).resolves.toHaveLength(2);
+    await expect(listApplications()).resolves.toEqual(APPLICATIONS);
     await expect(getPendingCount()).resolves.toBe(3);
     expect(calls().map((c) => c.url)).toEqual(['/api/admin/applications', '/api/admin/applications/pending-count']);
   });
