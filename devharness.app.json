@@ -1,0 +1,30 @@
+{
+  "test": {
+    "cwd": ".",
+    "command": ["pnpm", "test"],
+    "envFile": ".env.test.local",
+    "port": 0
+  },
+  "preview": {
+    "cwd": ".",
+    "command": ["pnpm", "dev"],
+    "envFile": ".env.local",
+    "port": 5173,
+    "options": {
+      "mail": { "type": "enum", "values": ["local", "gmail"], "default": "local" }
+    },
+    "env": {
+      "APP_ORIGIN": "http://localhost:{port}",
+      "MAIL_TRANSPORT": "{mail}"
+    },
+    "secrets": {
+      "DATABASE_URL": "database-url",
+      "SUPABASE_URL": "supabase-url",
+      "SUPABASE_PUBLISHABLE_KEY": "supabase-publishable-key",
+      "SUPABASE_SECRET_KEY": "supabase-secret-key",
+      "SMTP_USER": "smtp-user",
+      "SMTP_PASSWORD": "smtp-password",
+      "MAIL_FROM": "mail-from"
+    }
+  }
+}
