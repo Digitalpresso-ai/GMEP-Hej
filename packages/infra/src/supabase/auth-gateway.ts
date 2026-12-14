@@ -122,9 +122,10 @@ export class SupabaseAuthGateway implements AuthGateway {
    * Supabase는 가입한 이메일에만 발송 간격 제한(429)을 적용하므로 429도 성공으로 처리한다.
    *
    * 링크 형식: Supabase의 비밀번호 재설정(Reset Password) 메일 템플릿이
-   * `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}`로 연결해야 한다.
+   * `{{ .RedirectTo }}?token_hash={{ .TokenHash }}`로 연결해야 한다. RedirectTo는 아래 redirectTo 값이며,
+   * Auth의 Redirect URLs 목록에 없으면 Site URL로 바뀌어 재설정 화면으로 돌아오지 못한다.
    * web의 재설정 화면이 쿼리 문자열의 token_hash를 읽어 resetPassword의 token으로 보낸다.
-   * 템플릿은 로컬 스택과 클라우드 프로젝트의 Auth 설정에서 지정한다.
+   * 로컬 스택은 supabase/config.toml과 supabase/templates/recovery.html, 클라우드 프로젝트는 Auth 설정에서 지정한다.
    */
   async requestPasswordReset(email: string): Promise<void> {
     const { error } = await this.userClient().auth.resetPasswordForEmail(email, {
