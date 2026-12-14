@@ -14,6 +14,7 @@ import {
   type SmtpMailerConfig,
   type SupabaseConnectionConfig,
 } from '@gmep-hej/infra';
+import type { TransactionRepositories } from '@gmep-hej/core';
 import type { AppConfig, AppDeps } from './deps';
 import { defaultSessionMaxAgeSeconds } from './deps';
 
@@ -102,7 +103,28 @@ function readPort(env: NodeJS.ProcessEnv, name: string, warn: Warn): number | un
   return undefined;
 }
 
-type DatabaseDeps = Pick<AppDeps, 'members' | 'cohorts' | 'unitOfWork'>;
+type DatabaseDeps = TransactionRepositories & Pick<AppDeps, 'unitOfWork'>;
+
+/** createDrizzleRepositories와 같은 키. DB를 연결하지 않았을 때 모두 notConnected로 채운다. */
+const repositoryNames = [
+  'members',
+  'cohorts',
+  'news',
+  'coups',
+  'coupInterests',
+  'photos',
+  'bylaws',
+  'dues',
+] as const satisfies readonly (keyof TransactionRepositories)[];
+
+// 목록에서 저장소가 빠지면 타입 검사가 실패한다.
+type MissingRepository = Exclude<keyof TransactionRepositories, (typeof repositoryNames)[number]>;
+const noMissingRepository: [MissingRepository] extends [never] ? true : never = true;
+void noMissingRepository;
+
+function notConnectedRepositories(): TransactionRepositories {
+  return Object.fromEntries(repositoryNames.map((name) => [name, notConnected(name)])) as unknown as TransactionRepositories;
+}
 
 function connectDatabase(env: NodeJS.ProcessEnv, warn: Warn): DatabaseDeps | null {
   const url = readText(env, 'DATABASE_URL');
@@ -199,7 +221,7 @@ function connectMail(env: NodeJS.ProcessEnv, warn: Warn): Pick<AppDeps, 'mailer'
 
 /**
  * 환경변수가 있는 묶음만 실제 구현으로 연결한다. 없는 묶음은 notConnected로 두어 서버가 비밀값 없이도 시작한다.
- * - DATABASE_URL → 회원·기수 저장소, UnitOfWork
+ * - DATABASE_URL → 모든 저장소(회원·기수·소식·Co-up·사진·정관·회비), UnitOfWork
  * - SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY → AuthGateway, FileStorage
  * - MAIL_TRANSPORT(기본 local)와 메일 설정 → Mailer
  * 이 함수는 파일을 읽거나 네트워크에 접속하지 않는다.
@@ -212,8 +234,7 @@ export function createContainer(env: NodeJS.ProcessEnv = process.env, options: C
   const mail = connectMail(env, warn);
 
   const deps: AppDeps = {
-    members: database?.members ?? notConnected('members'),
-    cohorts: database?.cohorts ?? notConnected('cohorts'),
+    ...(database ?? notConnectedRepositories()),
     unitOfWork: database?.unitOfWork ?? notConnected('unitOfWork'),
     auth: supabase?.auth ?? notConnected('auth'),
     storage: supabase?.storage ?? notConnected('storage'),

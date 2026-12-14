@@ -1,5 +1,12 @@
 import { Conflict } from '@gmep-hej/core';
-import { fixtureCohorts, makeMember } from '@gmep-hej/core/test-support';
+import {
+  fixtureCohorts,
+  makeApprovedMember,
+  makeCoupAchievement,
+  makeDuesPayment,
+  makeMember,
+  makeNewsPost,
+} from '@gmep-hej/core/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDrizzleRepositories, DrizzleUnitOfWork } from '../../src/db/unit-of-work';
 import { createTestDatabase, type TestDatabase } from './support/test-database';
@@ -78,5 +85,28 @@ describe('DrizzleUnitOfWork', () => {
 
     expect(await outside().members.findById('member-3')).not.toBeNull();
     expect(await outside().members.findById('member-2')).toBeNull();
+  });
+
+  it('트랜잭션 안의 모든 저장소가 같은 트랜잭션을 쓴다. 실패하면 소식·Co-up 파트너·회비 변경도 되돌린다', async () => {
+    await outside().cohorts.save(fixtureCohorts[0]!);
+    await outside().members.save(makeApprovedMember(1));
+    await outside().members.save(makeApprovedMember(2));
+    await outside().members.save(makeApprovedMember(3));
+
+    await expect(
+      uow.run(async (repositories) => {
+        expect(Object.keys(repositories).sort()).toEqual(
+          ['bylaws', 'cohorts', 'coupInterests', 'coups', 'dues', 'members', 'news', 'photos'].sort(),
+        );
+        await repositories.news.save(makeNewsPost(1));
+        await repositories.coups.save(makeCoupAchievement(1));
+        await repositories.dues.markPaid(makeDuesPayment(1));
+        throw new Error('중간 실패');
+      }),
+    ).rejects.toThrow('중간 실패');
+
+    expect(await outside().news.list({ includeHidden: true })).toEqual([]);
+    expect(await outside().coups.listAchievements({ includeHidden: true })).toEqual([]);
+    expect(await outside().dues.listPayments('2026-01')).toEqual([]);
   });
 });

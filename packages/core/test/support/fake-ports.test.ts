@@ -9,7 +9,7 @@ import {
   RecordingMailer,
   SequentialIdGenerator,
 } from './fake-ports';
-import { InMemoryCohortRepository, InMemoryMemberRepository } from './in-memory-repositories';
+import { InMemoryMemberRepository } from './in-memory-repositories';
 
 const credentials = { email: 'member1@example.test', password: 'test-password-1' };
 
@@ -108,8 +108,7 @@ describe('FixedClock, SequentialIdGenerator, PassThroughUnitOfWork', () => {
 
   it('받은 저장소로 work를 실행하고 결과를 돌려준다', async () => {
     const members = new InMemoryMemberRepository();
-    const cohorts = new InMemoryCohortRepository();
-    const unitOfWork = new PassThroughUnitOfWork({ members, cohorts });
+    const unitOfWork = new PassThroughUnitOfWork({ ...createInMemoryDependencies(), members });
     const result = await unitOfWork.run(async (repos) => {
       expect(repos.members).toBe(members);
       return 42;
@@ -126,6 +125,9 @@ describe('createInMemoryDependencies', () => {
     await deps.unitOfWork.run(async (repos) => {
       expect(repos.members).toBe(deps.members);
       expect(repos.cohorts).toBe(deps.cohorts);
+      for (const name of ['news', 'coups', 'coupInterests', 'photos', 'bylaws', 'dues'] as const) {
+        expect(repos[name], name).toBe(deps[name]);
+      }
     });
   });
 });

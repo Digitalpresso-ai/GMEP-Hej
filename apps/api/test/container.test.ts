@@ -3,8 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DrizzleActivityPhotoRepository,
+  DrizzleBylawsRepository,
   DrizzleCohortRepository,
+  DrizzleCoupInterestRepository,
+  DrizzleCoupRepository,
+  DrizzleDuesRepository,
   DrizzleMemberRepository,
+  DrizzleNewsRepository,
   DrizzleUnitOfWork,
   SmtpMailer,
   SupabaseAuthGateway,
@@ -76,6 +82,12 @@ describe('createContainer', () => {
     expect(connections).toEqual({ database: false, supabase: false, mail: 'local' });
     expect(() => deps.members.findById('member-1')).toThrow('members 구현이 아직 연결되지 않았습니다');
     expect(() => deps.cohorts.list()).toThrow('cohorts 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.news.countByKind()).toThrow('news 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.coups.countByKind()).toThrow('coups 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.coupInterests.listByCoup('coup-1')).toThrow('coupInterests 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.photos.list({ includeHidden: false })).toThrow('photos 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.bylaws.findLatest()).toThrow('bylaws 구현이 아직 연결되지 않았습니다');
+    expect(() => deps.dues.findSettings()).toThrow('dues 구현이 아직 연결되지 않았습니다');
     expect(() => deps.unitOfWork.run(async () => undefined)).toThrow('unitOfWork 구현이 아직 연결되지 않았습니다');
     expect(() => deps.auth.verifySession({})).toThrow('auth 구현이 아직 연결되지 않았습니다');
     expect(() => deps.storage.createViewUrls([])).toThrow('storage 구현이 아직 연결되지 않았습니다');
@@ -89,6 +101,12 @@ describe('createContainer', () => {
     expect(connections).toEqual({ database: true, supabase: true, mail: 'gmail' });
     expect(deps.members).toBeInstanceOf(DrizzleMemberRepository);
     expect(deps.cohorts).toBeInstanceOf(DrizzleCohortRepository);
+    expect(deps.news).toBeInstanceOf(DrizzleNewsRepository);
+    expect(deps.coups).toBeInstanceOf(DrizzleCoupRepository);
+    expect(deps.coupInterests).toBeInstanceOf(DrizzleCoupInterestRepository);
+    expect(deps.photos).toBeInstanceOf(DrizzleActivityPhotoRepository);
+    expect(deps.bylaws).toBeInstanceOf(DrizzleBylawsRepository);
+    expect(deps.dues).toBeInstanceOf(DrizzleDuesRepository);
     expect(deps.unitOfWork).toBeInstanceOf(DrizzleUnitOfWork);
     expect(deps.auth).toBeInstanceOf(SupabaseAuthGateway);
     expect(deps.storage).toBeInstanceOf(SupabaseFileStorage);

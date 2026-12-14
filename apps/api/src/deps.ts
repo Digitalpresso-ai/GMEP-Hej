@@ -1,11 +1,10 @@
 import type {
   AuthGateway,
   Clock,
-  CohortRepository,
   FileStorage,
   IdGenerator,
   Mailer,
-  MemberRepository,
+  TransactionRepositories,
   UnitOfWork,
 } from '@gmep-hej/core';
 
@@ -25,9 +24,8 @@ export interface AppLogger {
   error(entry: Readonly<Record<string, unknown>>): void;
 }
 
-export interface AppDeps {
-  readonly members: MemberRepository;
-  readonly cohorts: CohortRepository;
+/** 저장소는 TransactionRepositories의 필드(members, cohorts, news, coups, coupInterests, photos, bylaws, dues)다. */
+export interface AppDeps extends TransactionRepositories {
   readonly auth: AuthGateway;
   readonly storage: FileStorage;
   readonly mailer: Mailer;

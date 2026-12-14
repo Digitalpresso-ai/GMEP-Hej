@@ -1,5 +1,3 @@
-import type { CohortRepository } from '../../domain/cohort-repository';
-import type { MemberRepository } from '../../domain/member-repository';
 import type { Action } from '../../domain/policy';
 import type { Viewer } from '../../domain/viewer';
 import type { AuthGateway } from '../ports/auth-gateway';
@@ -7,7 +5,7 @@ import type { Clock } from '../ports/clock';
 import type { FileStorage } from '../ports/file-storage';
 import type { IdGenerator } from '../ports/id-generator';
 import type { Mailer } from '../ports/mailer';
-import type { UnitOfWork } from '../ports/unit-of-work';
+import type { TransactionRepositories, UnitOfWork } from '../ports/unit-of-work';
 
 /** 유스케이스가 쓰는 설정 값. API의 container가 환경변수에서 읽어 넘긴다. */
 export interface UseCaseConfig {
@@ -15,10 +13,11 @@ export interface UseCaseConfig {
   readonly appOrigin: string;
 }
 
-/** 모든 유스케이스가 받을 수 있는 저장소·포트·설정. 유스케이스마다 필요한 필드만 Pick으로 받는다. */
-export interface UseCaseDependencies {
-  readonly members: MemberRepository;
-  readonly cohorts: CohortRepository;
+/**
+ * 모든 유스케이스가 받을 수 있는 저장소·포트·설정. 유스케이스마다 필요한 필드만 Pick으로 받는다.
+ * 저장소는 TransactionRepositories의 필드(members, cohorts, news, coups, coupInterests, photos, bylaws, dues)다.
+ */
+export interface UseCaseDependencies extends TransactionRepositories {
   readonly auth: AuthGateway;
   readonly storage: FileStorage;
   readonly mailer: Mailer;
