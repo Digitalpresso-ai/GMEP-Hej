@@ -1,6 +1,11 @@
 // 영역별 유스케이스를 둔다. 파일 하나에 유스케이스 하나.
 // useCases 목록에 등록한 유스케이스는 역할 표 테스트(test/application/usecases/role-table.test.ts)에 자동으로 포함된다.
 import type { Action } from '../../domain/policy';
+import {
+  countPendingApplicationsAction,
+  createCountPendingApplications,
+} from './admin/count-pending-applications';
+import { createListApplications, listApplicationsAction } from './admin/list-applications';
 import { changePasswordAction, createChangePassword } from './auth/change-password';
 import { createRequestPasswordReset, requestPasswordResetAction } from './auth/request-password-reset';
 import { createResetPassword, resetPasswordAction } from './auth/reset-password';
@@ -35,6 +40,8 @@ export * from './members/view-own-application';
 export * from './members/update-own-application';
 export * from './members/request-own-photo-upload';
 export * from './members/set-own-photo';
+export * from './admin/list-applications';
+export * from './admin/count-pending-applications';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -57,4 +64,10 @@ export const useCases = [
   { name: 'updateOwnApplication', action: updateOwnApplicationAction, create: createUpdateOwnApplication },
   { name: 'requestOwnPhotoUpload', action: requestOwnPhotoUploadAction, create: createRequestOwnPhotoUpload },
   { name: 'setOwnPhoto', action: setOwnPhotoAction, create: createSetOwnPhoto },
+  { name: 'listApplications', action: listApplicationsAction, create: createListApplications },
+  {
+    name: 'countPendingApplications',
+    action: countPendingApplicationsAction,
+    create: createCountPendingApplications,
+  },
 ] as const satisfies readonly UseCaseEntry[];
