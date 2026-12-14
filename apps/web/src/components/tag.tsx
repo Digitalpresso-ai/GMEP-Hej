@@ -13,7 +13,7 @@ export function Tag({ children, tone = 'default', className }: TagProps) {
   return (
     <span
       className={cx(
-        'mt-2 mr-1 inline-block rounded border px-2 py-0.5 text-xs font-bold',
+        'mt-2 mr-1 inline-block rounded border px-2 py-0.5 text-[12px] font-bold',
         tone === 'strong' ? 'border-ink bg-ink text-bg' : 'border-line bg-soft',
         className,
       )}
@@ -30,7 +30,7 @@ export function CountBadge({ count, label }: CountBadgeProps) {
   if (count <= 0) return null;
   return (
     <span
-      className="ml-1.5 rounded-full bg-brick-ink px-[7px] py-px text-xs font-extrabold text-brick"
+      className="ml-1.5 rounded-full bg-brick-ink px-[7px] py-px text-[12px] font-extrabold text-brick"
       aria-label={label}
     >
       {count}

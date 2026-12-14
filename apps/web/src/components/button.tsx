@@ -17,7 +17,7 @@ const base =
   'inline-flex items-center justify-center gap-1.5 rounded-lg border-[1.5px] font-semibold no-underline disabled:cursor-default disabled:opacity-45';
 
 const sizeClass: Record<ButtonSize, string> = {
-  md: 'min-h-11 px-[18px] text-base',
+  md: 'min-h-11 px-[18px] text-[16px]',
   // 시안 .arow .btn
   sm: 'min-h-10 px-3.5 text-[15px]',
 };
@@ -54,7 +54,7 @@ export function IconButton({ className, type = 'button', ...rest }: IconButtonPr
     <button
       type={type}
       className={cx(
-        'min-h-11 min-w-11 rounded-lg border-0 bg-transparent text-sm font-semibold text-mute hover:bg-soft hover:text-ink',
+        'min-h-11 min-w-11 rounded-lg border-0 bg-transparent text-[14px] font-semibold text-mute hover:bg-soft hover:text-ink',
         className,
       )}
       {...rest}
