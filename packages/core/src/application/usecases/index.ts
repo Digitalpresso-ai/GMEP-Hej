@@ -10,6 +10,8 @@ import { createSignUp, signUpAction } from './auth/sign-up';
 import { createViewMe, viewMeAction } from './auth/view-me';
 import { createListCohorts, listCohortsAction } from './cohorts/list-cohorts';
 import { createListMembers, listMembersAction } from './members/list-members';
+import { createRequestOwnPhotoUpload, requestOwnPhotoUploadAction } from './members/request-own-photo-upload';
+import { createSetOwnPhoto, setOwnPhotoAction } from './members/set-own-photo';
 import { createUpdateOwnApplication, updateOwnApplicationAction } from './members/update-own-application';
 import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
 import { createViewOwnApplication, viewOwnApplicationAction } from './members/view-own-application';
@@ -26,10 +28,13 @@ export * from './auth/change-password';
 export * from './auth/view-me';
 export * from './cohorts/list-cohorts';
 export * from './members/member-output';
+export * from './members/profile-photo-path';
 export * from './members/list-members';
 export * from './members/view-member-profile';
 export * from './members/view-own-application';
 export * from './members/update-own-application';
+export * from './members/request-own-photo-upload';
+export * from './members/set-own-photo';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -50,4 +55,6 @@ export const useCases = [
   { name: 'viewMemberProfile', action: viewMemberProfileAction, create: createViewMemberProfile },
   { name: 'viewOwnApplication', action: viewOwnApplicationAction, create: createViewOwnApplication },
   { name: 'updateOwnApplication', action: updateOwnApplicationAction, create: createUpdateOwnApplication },
+  { name: 'requestOwnPhotoUpload', action: requestOwnPhotoUploadAction, create: createRequestOwnPhotoUpload },
+  { name: 'setOwnPhoto', action: setOwnPhotoAction, create: createSetOwnPhoto },
 ] as const satisfies readonly UseCaseEntry[];
