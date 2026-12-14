@@ -5,3 +5,5 @@ export * from './cohort';
 export * from './viewer';
 export * from './policy';
 export * from './member-views';
+export * from './member-repository';
+export * from './cohort-repository';

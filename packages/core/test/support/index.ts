@@ -2,3 +2,5 @@
 // 다른 패키지의 테스트는 '@gmep-hej/core/test-support'로 import한다. src 코드는 import하지 않는다.
 export * from './fixtures';
 export * from './policy-table';
+export * from './in-memory-repositories';
+export * from './repository-contracts';
