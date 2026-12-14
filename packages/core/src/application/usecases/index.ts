@@ -1,6 +1,9 @@
 // 영역별 유스케이스를 둔다. 파일 하나에 유스케이스 하나.
 // useCases 목록에 등록한 유스케이스는 역할 표 테스트(test/application/usecases/role-table.test.ts)에 자동으로 포함된다.
 import type { Action } from '../../domain/policy';
+import { changePasswordAction, createChangePassword } from './auth/change-password';
+import { createRequestPasswordReset, requestPasswordResetAction } from './auth/request-password-reset';
+import { createResetPassword, resetPasswordAction } from './auth/reset-password';
 import { createSignIn, signInAction } from './auth/sign-in';
 import { createSignOut, signOutAction } from './auth/sign-out';
 import { createSignUp, signUpAction } from './auth/sign-up';
@@ -13,6 +16,9 @@ export * from './auth/me-output';
 export * from './auth/sign-up';
 export * from './auth/sign-in';
 export * from './auth/sign-out';
+export * from './auth/request-password-reset';
+export * from './auth/reset-password';
+export * from './auth/change-password';
 export * from './auth/view-me';
 export * from './cohorts/list-cohorts';
 
@@ -26,6 +32,9 @@ export const useCases = [
   { name: 'signUp', action: signUpAction, create: createSignUp },
   { name: 'signIn', action: signInAction, create: createSignIn },
   { name: 'signOut', action: signOutAction, create: createSignOut },
+  { name: 'requestPasswordReset', action: requestPasswordResetAction, create: createRequestPasswordReset },
+  { name: 'resetPassword', action: resetPasswordAction, create: createResetPassword },
+  { name: 'changePassword', action: changePasswordAction, create: createChangePassword },
   { name: 'viewMe', action: viewMeAction, create: createViewMe },
   { name: 'listCohorts', action: listCohortsAction, create: createListCohorts },
 ] as const satisfies readonly UseCaseEntry[];
