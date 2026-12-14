@@ -20,7 +20,7 @@ export function AppShell({ pendingCount }: { pendingCount?: number }) {
       {state === 'error' ? (
         <ConnectionBanner>
           동문회 서버에 연결하지 못했습니다. 네트워크를 확인해 주세요.{' '}
-          <IconButton className="min-h-8 text-sm underline" onClick={() => void refresh()}>
+          <IconButton className="min-h-8 text-[14px] underline" onClick={() => void refresh()}>
             다시 시도
           </IconButton>
         </ConnectionBanner>

@@ -24,7 +24,7 @@ const groupClass = {
 
 const itemClass = {
   chips:
-    'min-h-9 flex-none rounded-full border-[1.5px] border-line bg-panel px-3.5 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg',
+    'min-h-9 flex-none rounded-full border-[1.5px] border-line bg-panel px-3.5 text-[14px] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg',
   segmented: 'min-h-11 border-0 bg-transparent px-[18px] font-bold aria-pressed:bg-ink aria-pressed:text-bg',
 };
 

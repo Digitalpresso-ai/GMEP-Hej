@@ -8,7 +8,7 @@ export function FormGrid({ children, className }: { children: ReactNode; classNa
 
 // 시안 .form input/textarea/select: 높이 44px, 1.5px 옅은 테두리, 모서리 8px, 바탕 --bg, 굵기 400
 const controlClass =
-  'min-h-11 rounded-lg border-[1.5px] border-line bg-bg px-3 py-2 text-base font-normal aria-invalid:border-brick';
+  'min-h-11 rounded-lg border-[1.5px] border-line bg-bg px-3 py-2 text-[16px] font-normal aria-invalid:border-brick';
 
 type FieldShellProps = {
   label: ReactNode;
@@ -44,7 +44,7 @@ function FieldShell({
   };
   return (
     // 오류·도움말 문구가 입력 칸의 이름에 섞이지 않도록 label로 감싸지 않고 htmlFor로 연결한다.
-    <div className={cx('flex flex-col gap-1 text-sm font-semibold', wide && 'col-span-full', className)}>
+    <div className={cx('flex flex-col gap-1 text-[14px] font-semibold', wide && 'col-span-full', className)}>
       <label htmlFor={id}>
         {label}
         {required ? '*' : null}
@@ -56,7 +56,7 @@ function FieldShell({
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} className="text-sm font-normal text-brick">
+        <span id={errorId} className="text-[14px] font-normal text-brick">
           {error}
         </span>
       ) : null}
@@ -105,7 +105,7 @@ export function TextAreaField({ label, required, wide, error, hint, className, .
 export function FormError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="mt-2.5 text-sm text-brick">
+    <p role="alert" className="mt-2.5 text-[14px] text-brick">
       {children}
     </p>
   );

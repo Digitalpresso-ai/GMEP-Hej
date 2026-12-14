@@ -46,7 +46,7 @@ export function SectionHeader({ title, link, aside }: SectionHeaderProps) {
     <div className="mb-1 flex items-baseline justify-between gap-3 border-b-[1.5px] border-ink pb-2.5">
       <h3 className="text-[22px] font-extrabold">{title}</h3>
       {link ? (
-        <Link to={link.to} className="text-sm font-semibold text-brick no-underline">
+        <Link to={link.to} className="text-[14px] font-semibold text-brick no-underline">
           {link.label}
         </Link>
       ) : null}
@@ -77,7 +77,7 @@ export function LockPanel({ title, description, actions }: LockPanelProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-ink p-[clamp(22px,4vw,40px)] text-bg">
       <div>
-        <h3 className="text-2xl font-bold">{title}</h3>
+        <h3 className="text-[24px] font-bold">{title}</h3>
         {description ? <p className="mt-1.5 opacity-80">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

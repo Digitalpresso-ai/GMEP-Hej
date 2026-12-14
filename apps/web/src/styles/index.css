@@ -50,6 +50,10 @@
   --color-mark: var(--mark);
 }
 
+/*
+ * 글자 크기는 text-[14px]처럼 값으로 쓴다. text-sm 같은 이름 있는 크기는 line-height도 함께 바꿔
+ * 시안(본문 1.6, 제목 1.1 상속)과 줄 높이가 달라진다.
+ */
 @theme {
   --font-sans: "Schibsted Grotesk", "Pretendard Variable", Pretendard, system-ui, sans-serif;
 }

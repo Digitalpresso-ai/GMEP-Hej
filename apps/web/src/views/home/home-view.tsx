@@ -10,7 +10,7 @@ export function HomeView() {
         <div>
           <p className="mb-2.5 font-bold text-brick">GMEP Alumni</p>
           <h1 className="text-[clamp(36px,5.4vw,56px)] font-extrabold">GMEP Hej 동문회</h1>
-          <p className="mt-4 mb-[26px] max-w-[30em] text-lg opacity-85">
+          <p className="mt-4 mb-[26px] max-w-[30em] text-[18px] opacity-85">
             GMEP(Global Market Expansion Program) Hej 프로그램을 함께한 기업인들이 서로의 명함, 성과, 활동 기록을
             나누는 곳입니다. 대표가 아니어도 참여 기업 구성원이면 함께할 수 있습니다. 기수와 프로그램 지역이 달라도
             모두 한 동문입니다. 회원가입 후 운영진 승인을 거쳐 이용할 수 있습니다.

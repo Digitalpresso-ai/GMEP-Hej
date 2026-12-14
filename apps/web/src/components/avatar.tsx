@@ -3,10 +3,10 @@ import { cx } from './cx';
 /** 시안에서 쓰는 지름(px)과 글자 크기 짝. 56이 기본(.av). */
 const sizes = {
   32: 'size-8 text-[13px]',
-  34: 'size-[34px] text-sm',
-  40: 'size-10 text-base',
+  34: 'size-[34px] text-[14px]',
+  40: 'size-10 text-[16px]',
   44: 'size-11 text-[17px]',
-  56: 'size-14 text-xl',
+  56: 'size-14 text-[20px]',
   76: 'size-[76px] text-[28px]',
 } as const;
 
