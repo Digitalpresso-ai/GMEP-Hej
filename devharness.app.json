@@ -18,7 +18,6 @@
     "env": {
       "APP_ORIGIN": "http://127.0.0.1:{port}",
       "MAIL_TRANSPORT": "{mail}",
-      "MAIL_FROM": "GMEP Hej 동문회 <no-reply@example.test>",
       "LOCAL_SMTP_HOST": "127.0.0.1",
       "LOCAL_SMTP_PORT": "54325",
       "SUPABASE_STORAGE_BUCKET": "member-photos",
@@ -28,7 +27,10 @@
       "DATABASE_URL": "database-url",
       "SUPABASE_URL": "supabase-url",
       "SUPABASE_PUBLISHABLE_KEY": "supabase-publishable-key",
-      "SUPABASE_SECRET_KEY": "supabase-secret-key"
+      "SUPABASE_SECRET_KEY": "supabase-secret-key",
+      "SMTP_USER": "smtp-user",
+      "SMTP_PASSWORD": "smtp-password",
+      "MAIL_FROM": "mail-from"
     }
   }
 }
