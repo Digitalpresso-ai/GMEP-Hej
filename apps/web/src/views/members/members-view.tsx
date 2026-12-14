@@ -1,7 +1,7 @@
-import { EmptyState } from '../../components/empty-state';
 import { Page, PageHeader } from '../../components/layout';
 import { AccessGate } from '../../shell/access-gate';
 import { JoinButton } from '../../shell/join-button';
+import { MemberDirectory } from './member-directory';
 
 export function MembersView() {
   return (
@@ -12,7 +12,7 @@ export function MembersView() {
         actions={<JoinButton />}
       />
       <AccessGate area="members">
-        <EmptyState>동문 명부를 불러오는 중…</EmptyState>
+        <MemberDirectory />
       </AccessGate>
     </Page>
   );
