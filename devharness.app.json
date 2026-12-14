@@ -7,24 +7,28 @@
   },
   "preview": {
     "cwd": ".",
-    "command": ["pnpm", "dev"],
+    "command": ["node", "scripts/dev.mjs", "--web-port", "{port}"],
     "envFile": ".env.local",
     "port": 5173,
+    "readyPath": "/api/health",
+    "timeoutMs": 60000,
     "options": {
       "mail": { "type": "enum", "values": ["local", "gmail"], "default": "local" }
     },
     "env": {
-      "APP_ORIGIN": "http://localhost:{port}",
-      "MAIL_TRANSPORT": "{mail}"
+      "APP_ORIGIN": "http://127.0.0.1:{port}",
+      "MAIL_TRANSPORT": "{mail}",
+      "MAIL_FROM": "GMEP Hej 동문회 <no-reply@example.test>",
+      "LOCAL_SMTP_HOST": "127.0.0.1",
+      "LOCAL_SMTP_PORT": "54325",
+      "SUPABASE_STORAGE_BUCKET": "member-photos",
+      "COOKIE_SECURE": "false"
     },
     "secrets": {
       "DATABASE_URL": "database-url",
       "SUPABASE_URL": "supabase-url",
       "SUPABASE_PUBLISHABLE_KEY": "supabase-publishable-key",
-      "SUPABASE_SECRET_KEY": "supabase-secret-key",
-      "SMTP_USER": "smtp-user",
-      "SMTP_PASSWORD": "smtp-password",
-      "MAIL_FROM": "mail-from"
+      "SUPABASE_SECRET_KEY": "supabase-secret-key"
     }
   }
 }
