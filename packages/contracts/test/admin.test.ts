@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminFlagChangeResponseSchema,
+  adminPostListResponseSchema,
+  adminPostParamsSchema,
+  adminPostVisibilityResponseSchema,
   applicationListResponseSchema,
   approveMemberResponseSchema,
   memberStatusChangeResponseSchema,
@@ -76,5 +79,60 @@ describe('승인·상태·관리자 결과 응답', () => {
       isAdmin: true,
     });
     expect(adminFlagChangeResponseSchema.safeParse({ memberId: 'm1', isAdmin: 'yes' }).success).toBe(false);
+  });
+});
+
+describe('adminPostParamsSchema', () => {
+  it('종류 세 가지와 게시물 ID를 받는다', () => {
+    for (const kind of ['news', 'coup', 'photo']) {
+      expect(adminPostParamsSchema.parse({ kind, postId: 'p1' })).toEqual({ kind, postId: 'p1' });
+    }
+  });
+  it('목록에 없는 종류와 빈 ID는 한국어 문구로 거부한다', () => {
+    const result = adminPostParamsSchema.safeParse({ kind: 'bylaws', postId: '' });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
+      ['kind', '게시물 종류를 확인해 주세요.'],
+      ['postId', '값을 입력해 주세요.'],
+    ]);
+  });
+});
+
+describe('adminPostListResponseSchema', () => {
+  const post = {
+    kind: 'photo',
+    id: 'photo-1',
+    typeLabel: '활동사진',
+    title: '2026 테스트 송년회',
+    authorName: null,
+    createdAt: '2026-03-01T00:00:00.000Z',
+    hiddenAt: '2026-03-02T00:00:00.000Z',
+  };
+  it('탈퇴한 작성자(null)와 숨김 시각을 통과시킨다', () => {
+    expect(adminPostListResponseSchema.parse([post])).toEqual([post]);
+    expect(adminPostListResponseSchema.parse([{ ...post, authorName: '회원1', hiddenAt: null }])[0]).toMatchObject({
+      authorName: '회원1',
+      hiddenAt: null,
+    });
+  });
+  it('저장소 경로와 본문은 내보내지 않는다', () => {
+    const [parsed] = adminPostListResponseSchema.parse([
+      { ...post, path: 'activity-photos/x.jpg', thumbnailPath: 'activity-photos/y.jpg', summary: '본문', authorId: 'm1' },
+    ]);
+    for (const key of ['path', 'thumbnailPath', 'summary', 'authorId']) expect(parsed).not.toHaveProperty(key);
+  });
+  it('숨김 시각 형식이 틀리면 거부한다', () => {
+    expect(adminPostListResponseSchema.safeParse([{ ...post, hiddenAt: '어제' }]).success).toBe(false);
+    expect(adminPostListResponseSchema.safeParse([{ ...post, kind: 'bylaws' }]).success).toBe(false);
+  });
+});
+
+describe('adminPostVisibilityResponseSchema', () => {
+  it('숨김 해제 결과는 hiddenAt이 null이다', () => {
+    expect(adminPostVisibilityResponseSchema.parse({ kind: 'news', postId: 'n1', hiddenAt: null })).toEqual({
+      kind: 'news',
+      postId: 'n1',
+      hiddenAt: null,
+    });
   });
 });
