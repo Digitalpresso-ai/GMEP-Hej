@@ -31,13 +31,13 @@ describe('회비 화면', () => {
   it('비로그인에게는 접근 안내를 보여 주고 요청하지 않는다', async () => {
     const { fn } = stubFetch(() => json(200, DUES));
     renderWithSession(<DuesView />, ME.anon, '/dues');
-    expect(await screen.findByRole('heading', { name: '회비 안내는 승인된 동문에게만 열립니다' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: '회비 안내는 관리자에게만 열립니다' })).toBeTruthy();
     expect(fn).not.toHaveBeenCalled();
   });
 
   it('월회비, 계좌 안내, 이번 달 미납, 납부율을 보여 준다', async () => {
     stubFetch(() => json(200, DUES));
-    renderWithSession(<DuesView />, ME.approved, '/dues');
+    renderWithSession(<DuesView />, ME.admin, '/dues');
     expect(await screen.findByText('50,000원')).toBeTruthy();
     const terms = [...document.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(terms).toEqual([
@@ -55,14 +55,14 @@ describe('회비 화면', () => {
 
   it('납부했으면 납부 완료를 보여 준다', async () => {
     stubFetch(() => json(200, { ...DUES, mine: { paid: true, paidAt: '2026-12-05T00:00:00.000Z' } }));
-    renderWithSession(<DuesView />, ME.approved, '/dues');
+    renderWithSession(<DuesView />, ME.admin, '/dues');
     expect(await screen.findByText('2026년 12월 회비 납부 완료')).toBeTruthy();
     expect(screen.getByText('총무가 입금을 확인했습니다. 감사합니다.')).toBeTruthy();
   });
 
   it('계좌번호 복사 버튼은 계좌번호를 클립보드에 넣는다', async () => {
     stubFetch(() => json(200, DUES));
-    renderWithSession(<DuesView />, ME.approved, '/dues');
+    renderWithSession(<DuesView />, ME.admin, '/dues');
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await userEvent.click(await screen.findByRole('button', { name: '계좌번호 복사' }));
@@ -77,11 +77,8 @@ describe('회비 화면', () => {
       settings: { ...DUES.settings, bankName: null, accountHolder: null, accountNumber: null },
     };
     stubFetch(() => json(200, noAccount));
-    const { unmount } = renderWithSession(<DuesView />, ME.approved, '/dues');
-    expect(await screen.findByText('운영진이 입금 계좌를 곧 안내할 예정입니다.')).toBeTruthy();
+    renderWithSession(<DuesView />, ME.admin, '/dues');
     expect(screen.queryByRole('button', { name: '계좌번호 복사' })).toBeNull();
-    unmount();
-
     renderWithSession(<DuesView />, ME.admin, '/dues');
     expect(
       await screen.findByText('아직 입금 계좌가 없습니다. 관리 화면의 ‘회비 안내’ 탭에서 입력해 주세요.'),

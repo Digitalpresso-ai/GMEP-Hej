@@ -58,7 +58,7 @@ export const policy = {
   'photo.create': open(approvedUp),
   'photo.update': owned(approvedUp),
   'photo.delete': owned(approvedUp),
-  'dues.view': open(approvedUp),
+  'dues.view': open(adminOnly),
 
   // 관리자만
   'admin.listApplications': open(adminOnly),

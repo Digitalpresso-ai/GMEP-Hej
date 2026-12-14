@@ -21,7 +21,7 @@ export const MENU: readonly MenuItem[] = [
   { to: '/coup', label: 'Co-up', visible: isMemberRole },
   { to: '/photos', label: '활동사진', visible: isMemberRole },
   { to: '/bylaws', label: '정관', visible: isMemberRole },
-  { to: '/dues', label: '회비', visible: isMemberRole },
+  { to: '/dues', label: '회비', visible: isAdmin },
   { to: '/admin', label: '관리', visible: isAdmin },
 ];
 

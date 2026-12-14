@@ -43,7 +43,7 @@ const expected: Record<string, Row> = {
   'photo.create': ['X', 'X', 'O', 'O'],
   'photo.update': ['X', 'X', '소유', 'O'],
   'photo.delete': ['X', 'X', '소유', 'O'],
-  'dues.view': ['X', 'X', 'O', 'O'],
+  'dues.view': ['X', 'X', 'X', 'O'],
 
   'admin.listApplications': ['X', 'X', 'X', 'O'],
   'admin.approveMember': ['X', 'X', 'X', 'O'],

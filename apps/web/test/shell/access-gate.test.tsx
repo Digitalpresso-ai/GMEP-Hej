@@ -13,11 +13,20 @@ function renderGate(area: GatedArea, key: keyof typeof ME) {
 }
 
 describe('AccessGate', () => {
-  it.each(['members', 'news', 'coup', 'photos', 'bylaws', 'dues'] as const)('%s: 승인 동문과 관리자에게 내용을 보여 준다', async (area) => {
+  it.each(['members', 'news', 'coup', 'photos', 'bylaws'] as const)('%s: 승인 동문과 관리자에게 내용을 보여 준다', async (area) => {
     const { unmount } = renderGate(area, 'approved');
     expect(await screen.findByText('비공개 내용')).toBeTruthy();
     unmount();
     renderGate(area, 'admin');
+    expect(await screen.findByText('비공개 내용')).toBeTruthy();
+  });
+
+  it('dues: 관리자에게만 내용을 보여 주고 승인 동문에게는 안내한다', async () => {
+    const { unmount } = renderGate('dues', 'approved');
+    expect(await screen.findByRole('heading', { name: '회비 안내는 관리자에게만 열립니다' })).toBeTruthy();
+    expect(screen.queryByText('비공개 내용')).toBeNull();
+    unmount();
+    renderGate('dues', 'admin');
     expect(await screen.findByText('비공개 내용')).toBeTruthy();
   });
 
@@ -71,7 +80,7 @@ describe('AccessGate', () => {
   });
 
   it('조회 중에는 확인 중 문구를 보여 준다', () => {
-    renderGate('dues', 'approved');
+    renderGate('dues', 'admin');
     expect(screen.getByText('로그인 정보를 확인하는 중…')).toBeTruthy();
   });
 });

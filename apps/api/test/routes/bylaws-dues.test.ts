@@ -29,10 +29,10 @@ const otherApproved = makeApprovedMember(20, { name: '다른동문' });
 const approvedUpRoutes: readonly [HttpMethod, string][] = [
   ['GET', '/api/bylaws'],
   ['GET', '/api/bylaws/revisions'],
-  ['GET', '/api/dues'],
 ];
 
 const adminOnlyRoutes: readonly [HttpMethod, string, unknown][] = [
+  ['GET', '/api/dues', undefined],
   ['POST', '/api/bylaws/revisions', { text: fixtureBylawsText, baseVersion: 1 }],
   ['PUT', '/api/admin/dues/settings', { monthlyAmountWon: 30_000 }],
   ['GET', '/api/admin/dues/payments?month=2026-01', undefined],
@@ -170,9 +170,8 @@ describe('회비', () => {
     const t = await seeded();
     await t.deps.dues.saveSettings(makeDuesSettings({ updatedBy: roleMembers.admin.id }));
     await t.deps.dues.markPaid(makeDuesPayment(20, { memberId: otherApproved.id }));
-    await t.deps.dues.markPaid(makeDuesPayment(3, { memberId: roleMembers.admin.id, id: 'dues-admin' }));
 
-    const res = await t.request('approved', 'GET', '/api/dues');
+    const res = await t.request('admin', 'GET', '/api/dues');
     const text = await res.text();
     const body = duesViewResponseSchema.parse(JSON.parse(text));
     expect(body).toEqual({
@@ -189,9 +188,9 @@ describe('회비', () => {
       },
       hasAccount: true,
       mine: { paid: false, paidAt: null },
-      rate: { month: '2026-01', memberCount: 3, paidCount: 2, percent: 67 },
+      rate: { month: '2026-01', memberCount: 3, paidCount: 1, percent: 33 },
     });
-    for (const value of [otherApproved.id, otherApproved.name, roleMembers.admin.id, roleMembers.admin.name, 'dues-admin']) {
+    for (const value of [otherApproved.id, otherApproved.name]) {
       expect(text).not.toContain(value);
     }
   });

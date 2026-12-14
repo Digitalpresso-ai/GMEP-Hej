@@ -72,6 +72,6 @@ describe('로그인 상태 조회 실패', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     await waitFor(() => expect(screen.queryByText(/동문회 서버에 연결하지 못했습니다/)).toBeNull());
-    expect(screen.getByRole('link', { name: '회비' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '정관' })).toBeTruthy();
   });
 });

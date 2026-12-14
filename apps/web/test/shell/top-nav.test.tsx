@@ -6,7 +6,7 @@ import { joinActionOf } from '../../src/shell/menu';
 import { TopNav } from '../../src/shell/top-nav';
 import { ME, renderWithSession } from '../support';
 
-const memberMenu = ['홈', '동문수첩', '동문 소식', 'Co-up', '활동사진', '정관', '회비'];
+const memberMenu = ['홈', '동문수첩', '동문 소식', 'Co-up', '활동사진', '정관'];
 
 async function menuLabels(): Promise<string[]> {
   const nav = await screen.findByRole('navigation', { name: '주 메뉴' });
@@ -26,14 +26,14 @@ describe('TopNav 메뉴', () => {
     ['pending', ['홈']],
     ['rejected', ['홈']],
     ['approved', memberMenu],
-    ['admin', [...memberMenu, '관리']],
+    ['admin', [...memberMenu, '회비', '관리']],
   ] as const)('%s 역할에 맞는 메뉴를 표시한다', async (role, expected) => {
     renderWithSession(<TopNav />, ME[role]);
     await waitFor(async () => expect(await menuLabels()).toEqual(expected));
   });
 
   it('현재 경로의 메뉴에 aria-current="page"를 붙인다', async () => {
-    renderWithSession(<TopNav />, ME.approved, '/dues');
+    renderWithSession(<TopNav />, ME.admin, '/dues');
     const dues = await screen.findByRole('link', { name: '회비' });
     expect(dues.getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: '홈' }).hasAttribute('aria-current')).toBe(false);

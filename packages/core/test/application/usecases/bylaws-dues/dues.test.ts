@@ -8,7 +8,8 @@ import { makeDuesPayment, makeDuesSettings, makeMinimalDuesSettings } from '../.
 import { createInMemoryDependencies } from '../../../support/dependencies';
 import { fixtureDate, makeAdminMember, makeApprovedMember, makeMember, makeMinimalMember } from '../../../support/fixtures';
 
-const approved = { role: 'approved', memberId: 'member-2' } as const;
+/** 회비 화면은 관리자만 본다. member-2의 납부 여부를 보려고 member-2인 관리자를 쓴다. */
+const approved = { role: 'admin', memberId: 'member-2' } as const;
 const admin = { role: 'admin', memberId: 'member-3' } as const;
 // 한국 시각 2026-02-01 08:00. UTC로는 1월이지만 이번 달은 2월이다.
 const now = new Date('2026-01-31T23:00:00.000Z');

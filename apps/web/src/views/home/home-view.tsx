@@ -48,7 +48,7 @@ export function HomeView() {
               <p className="mt-1.5 mb-[26px] max-w-[30em] text-[18px] opacity-85">
                 {me.status === 'rejected'
                   ? '신청 내용을 고쳐 다시 신청할 수 있습니다. 궁금한 점은 운영진에게 문의해 주세요.'
-                  : '운영진이 승인하면 동문 명부, 소식, Co-up, 활동사진, 정관, 회비를 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.'}
+                  : '운영진이 승인하면 동문 명부, 소식, Co-up, 활동사진, 정관을 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.'}
               </p>
               <JoinButton onInk />
             </>
