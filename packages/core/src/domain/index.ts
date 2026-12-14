@@ -14,3 +14,4 @@ export * from './image-content-type';
 export * from './news-coup';
 
 export * from './photos';
+export * from './bylaws-dues';
