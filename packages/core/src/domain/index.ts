@@ -4,3 +4,4 @@ export * from './member';
 export * from './cohort';
 export * from './viewer';
 export * from './policy';
+export * from './member-views';
