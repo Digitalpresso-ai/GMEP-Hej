@@ -12,14 +12,14 @@ import {
   type CoupOutputDeps,
   type CoupPostOutput,
 } from './coup-output';
-import { photoPathRetryMessage } from './create-coup';
+import { photoPathRetryMessage, type CoupInputContent } from './create-coup';
 
 export const updateCoupAction = 'coup.update' as const;
 
 export type UpdateCoupDeps = CoupOutputDeps & Pick<UseCaseDependencies, 'coups'>;
 
-/** 전체 교체. 구분(kind)은 등록할 때의 구분과 같아야 한다. */
-export type UpdateCoupInput = CoupContent & { readonly coupId: string };
+/** 전체 교체. 구분(kind)은 등록할 때의 구분과 같아야 한다. 성과의 photoPath를 생략하면 지금 사진을 유지한다. */
+export type UpdateCoupInput = CoupInputContent & { readonly coupId: string };
 
 export type UpdateCoupOutput = CoupPostOutput;
 
@@ -44,15 +44,18 @@ export function createUpdateCoup(deps: UpdateCoupDeps): UseCase<UpdateCoupInput,
         throw new Validation(undefined, [{ path: 'kind', message: '등록한 구분은 바꿀 수 없습니다.' }]);
       }
       assertCoupContentFormat(input);
-      let content: CoupContent = input;
+      let content: CoupContent;
       let replacedPhoto: string | null = null;
-      if (input.kind === 'achievement' && post.kind === 'achievement') {
-        const { photoPath } = input;
+      if (input.kind === 'achievement') {
+        if (post.kind !== 'achievement') throw new RangeError('구분 확인을 지났는데 구분이 다릅니다.');
+        const photoPath = input.photoPath === undefined ? post.photoPath : input.photoPath;
         if (photoPath !== null && photoPath !== post.photoPath && !isOwnCoupPhotoPath(viewerMemberId(viewer), photoPath)) {
           throw new Validation(undefined, [{ path: 'photoPath', message: photoPathRetryMessage }]);
         }
         if (post.photoPath !== null && post.photoPath !== photoPath) replacedPhoto = post.photoPath;
-        content = { ...input, partnerMemberIds: await checkPartnerMembers(deps.members, input.partnerMemberIds) };
+        content = { ...input, photoPath, partnerMemberIds: await checkPartnerMembers(deps.members, input.partnerMemberIds) };
+      } else {
+        content = input;
       }
       const updated = updateCoupPost(post, content);
       await deps.coups.save(updated);

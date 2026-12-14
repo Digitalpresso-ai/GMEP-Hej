@@ -119,7 +119,11 @@ export function achievementPhotoPaths(posts: readonly CoupAchievement[], members
 const httpsMessage = 'https:// 로 시작하는 주소만 입력할 수 있습니다.';
 
 /** contracts 검증을 거치지 않고 호출되는 경우를 위해 날짜 형식과 https 주소를 다시 확인한다. */
-export function assertCoupContentFormat(content: CoupContent): void {
+export function assertCoupContentFormat(
+  content:
+    | Pick<CoupContent & { kind: 'opportunity' }, 'kind' | 'url' | 'deadline'>
+    | Pick<CoupContent & { kind: 'achievement' }, 'kind' | 'url' | 'date'>,
+): void {
   const issues: ValidationIssue[] = [];
   if (content.url !== undefined && !isHttpsUrl(content.url)) issues.push({ path: 'url', message: httpsMessage });
   if (content.kind === 'opportunity') {

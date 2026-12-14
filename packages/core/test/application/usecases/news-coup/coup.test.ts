@@ -211,6 +211,27 @@ describe('Co-up 수정', () => {
     await createUpdateCoup(deps).execute(admin, { coupId: 'coup-1', ...achievement, photoPath: null });
     expect(deps.storage.deleted).toEqual([old, next]);
   });
+
+  it('성과 사진 경로를 생략하면 수정은 지금 사진을 유지하고, 등록은 사진 없이 저장한다', async () => {
+    const deps = seeded();
+    const old = 'coup-photos/member-1/file-1.jpg';
+    await deps.coups.save(makeCoupAchievement(1, { photoPath: old }));
+    const withoutPhoto = {
+      kind: achievement.kind,
+      title: achievement.title,
+      result: achievement.result,
+      date: achievement.date,
+      partnerMemberIds: achievement.partnerMemberIds,
+    };
+
+    const updated = await createUpdateCoup(deps).execute(author, { coupId: 'coup-1', ...withoutPhoto, result: '바뀐 성과' });
+    expect(deps.coups.all()[0]).toMatchObject({ photoPath: old, result: '바뀐 성과' });
+    expect(updated).toMatchObject({ photoUrl: view(old) });
+    expect(deps.storage.deleted).toEqual([]);
+
+    await createCreateCoup(deps).execute(author, withoutPhoto);
+    expect(deps.coups.all().find((post) => post.id === 'id-1')).toMatchObject({ photoPath: null });
+  });
 });
 
 describe('Co-up 삭제', () => {
