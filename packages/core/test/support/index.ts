@@ -7,3 +7,6 @@ export * from './repository-contracts';
 export * from './fake-ports';
 export * from './dependencies';
 export * from './call-recorder';
+export * from './content-contract-seed';
+// 영역별 폴더
+export * from './news-coup';

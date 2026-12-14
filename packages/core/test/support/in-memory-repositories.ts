@@ -23,6 +23,15 @@ function compareByCreatedAt(a: Member, b: Member): number {
 
 export class InMemoryMemberRepository implements MemberRepository {
   private readonly rows = new Map<string, Member>();
+  private readonly deleteListeners: ((memberId: string) => void)[] = [];
+
+  /**
+   * 회원 삭제 뒤에 실행할 동작을 등록한다. DB의 외래키 삭제 규칙(작성자 SET NULL, 관심 표시 CASCADE 등)을
+   * 인메모리 구현에서 같게 만들 때 쓴다. createInMemoryDependencies가 영역별 저장소를 연결한다.
+   */
+  onDelete(listener: (memberId: string) => void): void {
+    this.deleteListeners.push(listener);
+  }
 
   constructor(initial: readonly Member[] = []) {
     for (const member of initial) this.rows.set(member.id, cloneMember(member));
@@ -70,7 +79,8 @@ export class InMemoryMemberRepository implements MemberRepository {
   }
 
   async delete(id: string): Promise<void> {
-    this.rows.delete(id);
+    if (!this.rows.delete(id)) return;
+    for (const listener of this.deleteListeners) listener(id);
   }
 
   private where(predicate: (member: Member) => boolean): Member[] {
