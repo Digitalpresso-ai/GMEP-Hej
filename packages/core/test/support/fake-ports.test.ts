@@ -50,8 +50,12 @@ describe('FakeAuthGateway', () => {
     const auth = new FakeAuthGateway();
     const accountId = auth.addAccount({ ...credentials, id: 'member-1' });
     const session = auth.createSession(accountId);
-    await auth.changePassword(accountId, 'test-password-3');
+    const otherDevice = auth.createSession(accountId);
+    await auth.changePassword(session, 'test-password-3');
     expect(auth.passwordOf(accountId)).toBe('test-password-3');
+    expect(await auth.verifySession(session)).not.toBeNull();
+    expect(await auth.verifySession(otherDevice)).toBeNull();
+    await expect(auth.changePassword({ token: 'ended' }, 'x')).rejects.toBeInstanceOf(Unauthenticated);
     await auth.deleteAccount(accountId);
     await auth.deleteAccount(accountId);
     expect(auth.hasAccount(accountId)).toBe(false);

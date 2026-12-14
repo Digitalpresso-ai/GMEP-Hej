@@ -200,6 +200,8 @@ export class FakeSupabase {
     if (body.password !== undefined) {
       if (body.password.length < 6) return this.weakPassword();
       user.password = body.password;
+      // Supabase Auth는 관리자 API로 비밀번호를 바꾸면 그 계정의 세션을 모두 끝낸다(로컬 스택에서 확인).
+      this.endSessions(id, null);
     }
     return json(200, this.userJson(id));
   }
@@ -250,6 +252,8 @@ export class FakeSupabase {
       if (body.password.length < 6) return this.weakPassword();
       if (body.password === user.password) return authError(422, 'same_password');
       user.password = body.password;
+      // 사용자 세션으로 바꾸면 요청한 세션만 남기고 같은 계정의 다른 세션을 끝낸다(로컬 스택에서 확인).
+      this.endSessions(user.id, auth.sessionId);
     }
     return json(200, this.userJson(user.id));
   }
@@ -297,6 +301,10 @@ export class FakeSupabase {
     const { prefixes } = body as { prefixes: string[] };
     const removed = prefixes.filter((path) => this.objects.delete(`${bucket}/${path}`));
     return json(200, removed.map((name) => ({ name, bucket_id: bucket })));
+  }
+
+  private endSessions(userId: string, keepSessionId: string | null): void {
+    for (const [id, session] of this.sessions) if (session.userId === userId && id !== keepSessionId) session.ended = true;
   }
 
   private weakPassword(): Response {

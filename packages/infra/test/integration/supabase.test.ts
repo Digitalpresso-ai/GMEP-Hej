@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Unauthenticated } from '@gmep-hej/core';
 import { describe, expect, it } from 'vitest';
 import { createServerClient, defaultStorageBucket, SupabaseAuthGateway, SupabaseFileStorage } from '../../src/supabase';
 
@@ -27,6 +28,26 @@ describe.skipIf(!configured)('Supabase 로컬 스택', () => {
       await gateway.signOut(first.session);
       expect(await gateway.verifySession(first.session)).toBeNull();
       expect(await gateway.verifySession(second.session)).toMatchObject({ accountId });
+    } finally {
+      await gateway.deleteAccount(accountId);
+    }
+  });
+
+  it('비밀번호를 바꾸면 요청한 세션은 유지되고 같은 계정의 다른 세션은 끝난다', async () => {
+    const gateway = new SupabaseAuthGateway({ ...connection, appOrigin: 'http://localhost:5173' });
+    const credentials = { email: `it-${randomUUID()}@example.test`, password: `pw-${randomUUID()}` };
+    const { accountId } = await gateway.signUp(credentials);
+    try {
+      const current = await gateway.signIn(credentials);
+      const otherDevice = await gateway.signIn(credentials);
+      const newPassword = `pw-${randomUUID()}`;
+
+      await gateway.changePassword(current.session, newPassword);
+
+      expect(await gateway.verifySession(current.session)).toEqual({ accountId, session: current.session });
+      expect(await gateway.verifySession(otherDevice.session)).toBeNull();
+      await expect(gateway.signIn(credentials)).rejects.toBeInstanceOf(Unauthenticated);
+      await expect(gateway.signIn({ ...credentials, password: newPassword })).resolves.toMatchObject({ accountId });
     } finally {
       await gateway.deleteAccount(accountId);
     }

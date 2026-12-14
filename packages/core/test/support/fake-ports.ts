@@ -4,7 +4,7 @@ import type { FileStorage, SignedUpload } from '../../src/application/ports/file
 import type { IdGenerator } from '../../src/application/ports/id-generator';
 import type { Mail, Mailer } from '../../src/application/ports/mailer';
 import type { TransactionRepositories, UnitOfWork } from '../../src/application/ports/unit-of-work';
-import { Conflict, NotFound, Unauthenticated } from '../../src/domain/errors';
+import { Conflict, Unauthenticated } from '../../src/domain/errors';
 import { fixtureDate } from './fixtures';
 
 interface FakeAccount {
@@ -87,10 +87,12 @@ export class FakeAuthGateway implements AuthGateway {
     account.password = input.newPassword;
   }
 
-  async changePassword(accountId: string, newPassword: string): Promise<void> {
-    const account = this.accounts.get(accountId);
-    if (!account) throw new NotFound('계정을 찾을 수 없습니다.');
-    account.password = newPassword;
+  /** Supabase Auth처럼 이 세션은 유지하고 같은 계정의 다른 세션을 끝낸다. */
+  async changePassword(session: AuthSession, newPassword: string): Promise<void> {
+    const signedIn = await this.verifySession(session);
+    if (signedIn === null) throw new Unauthenticated();
+    this.accounts.get(signedIn.accountId)!.password = newPassword;
+    for (const [token, id] of this.sessions) if (id === signedIn.accountId && token !== session.token) this.sessions.delete(token);
   }
 
   async deleteAccount(accountId: string): Promise<void> {

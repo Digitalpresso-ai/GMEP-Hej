@@ -28,8 +28,11 @@ export interface AuthGateway {
   requestPasswordReset(email: string): Promise<void>;
   /** 재설정 메일 링크의 토큰으로 비밀번호를 바꾼다. 토큰이 틀리거나 만료되면 Unauthenticated. */
   resetPassword(input: { token: string; newPassword: string }): Promise<void>;
-  /** 로그인한 계정의 비밀번호를 바꾼다. 공급자가 비밀번호를 거부하면 Validation. */
-  changePassword(accountId: string, newPassword: string): Promise<void>;
+  /**
+   * 이 세션의 계정 비밀번호를 바꾼다. 이 세션은 유지하고 같은 계정의 다른 세션은 끝낸다.
+   * 공급자가 비밀번호를 거부하면 Validation, 세션이 무효면 Unauthenticated.
+   */
+  changePassword(session: AuthSession, newPassword: string): Promise<void>;
   /** 계정이 없어도 성공한다. 중간에 실패한 탈퇴를 다시 실행할 수 있게 한다. */
   deleteAccount(accountId: string): Promise<void>;
 }

@@ -2,7 +2,6 @@ import {
   Conflict,
   duplicateEmailMessage,
   isDomainError,
-  NotFound,
   Unauthenticated,
   Validation,
   type AuthSession,
@@ -306,27 +305,57 @@ describe('resetPassword', () => {
 });
 
 describe('changePassword', () => {
-  it('관리자 API로 비밀번호를 바꾼다. 다른 세션은 그대로 둔다', async () => {
+  it('요청한 사용자 세션으로 비밀번호를 바꾼다. 이 세션은 유지되고 같은 계정의 다른 세션은 끝난다', async () => {
+    const accountId = fake.addUser(email, password);
+    const session = fake.issueSession(accountId);
+    const otherDevice = fake.issueSession(accountId);
+
+    await gateway.changePassword(session, 'new-password-2');
+
+    expect(fake.passwordOf(accountId)).toBe('new-password-2');
+    const [request] = fake.requestsTo('PUT', '/auth/v1/user');
+    expect(request).toMatchObject({ apikey: fake.publishableKey, bearer: session.access_token });
+    expect(fake.requestsTo('PUT', `/auth/v1/admin/users/${accountId}`)).toEqual([]);
+    expect(fake.isSessionActive(session.access_token)).toBe(true);
+    expect(fake.isSessionActive(otherDevice.access_token)).toBe(false);
+    // 갱신하지 않았으므로 쿠키에 있는 refresh token을 그대로 쓸 수 있다.
+    expect(fake.requestsTo('POST', '/auth/v1/token')).toEqual([]);
+    await expect(gateway.verifySession(session)).resolves.toMatchObject({ accountId, session });
+  });
+
+  it('공급자가 비밀번호를 거부하면 newPassword 칸의 Validation이고 세션은 유지된다', async () => {
     const accountId = fake.addUser(email, password);
     const session = fake.issueSession(accountId);
 
-    await gateway.changePassword(accountId, 'new-password-2');
-
-    expect(fake.passwordOf(accountId)).toBe('new-password-2');
-    expect(fake.requestsTo('PUT', `/auth/v1/admin/users/${accountId}`)[0]?.apikey).toBe(fake.secretKey);
+    expect(((await rejection(gateway.changePassword(session, '1'))) as Validation).issues).toEqual([
+      { path: 'newPassword', message: weakPasswordMessage },
+    ]);
+    expect(((await rejection(gateway.changePassword(session, password))) as Validation).issues[0]?.path).toBe('newPassword');
+    expect(fake.passwordOf(accountId)).toBe(password);
     expect(fake.isSessionActive(session.access_token)).toBe(true);
   });
 
-  it('공급자가 비밀번호를 거부하면 newPassword 칸의 Validation, 계정이 없으면 NotFound', async () => {
+  it('끝났거나 형식이 틀린 세션이면 Unauthenticated이고 바꾸지 않는다', async () => {
     const accountId = fake.addUser(email, password);
+    const session = fake.issueSession(accountId);
+    await gateway.signOut(session);
 
-    expect(((await rejection(gateway.changePassword(accountId, '1'))) as Validation).issues[0]?.path).toBe('newPassword');
-    expect(await rejection(gateway.changePassword('00000000-0000-4000-8000-999999999999', 'new-password-2'))).toBeInstanceOf(
-      NotFound,
-    );
-    expect(await rejection(gateway.changePassword('member-1', 'new-password-2'))).toBeInstanceOf(NotFound);
+    expect(await rejection(gateway.changePassword(session, 'new-password-2'))).toBeInstanceOf(Unauthenticated);
+    expect(await rejection(gateway.changePassword({}, 'new-password-2'))).toBeInstanceOf(Unauthenticated);
+    expect(fake.passwordOf(accountId)).toBe(password);
+  });
+
+  it('공급자에 닿지 못하면 오류를 발생시킨다', async () => {
+    const accountId = fake.addUser(email, password);
+    const session = fake.issueSession(accountId);
+    fake.unavailable = true;
+
+    const error = await rejection(gateway.changePassword(session, 'new-password-2'));
+    expect(error).toBeInstanceOf(Error);
+    expect(isDomainError(error)).toBe(false);
   });
 });
+
 
 describe('deleteAccount', () => {
   it('계정을 삭제하고, 이미 없는 계정이어도 성공한다', async () => {

@@ -1,5 +1,6 @@
 import { NotFound, Validation, isDomainError } from '../../../domain/errors';
 import { authorize } from '../../../domain/policy';
+import type { AuthSession } from '../../ports/auth-gateway';
 import type { UseCase, UseCaseDependencies } from '../types';
 import { viewerMemberId } from '../viewer-member-id';
 
@@ -10,6 +11,8 @@ export type ChangePasswordDeps = Pick<UseCaseDependencies, 'members' | 'auth'>;
 export interface ChangePasswordInput {
   readonly currentPassword: string;
   readonly newPassword: string;
+  /** 요청을 보낸 viewer의 세션. 비밀번호를 바꾼 뒤에도 이 세션은 유지된다. */
+  readonly session: AuthSession;
 }
 
 export function createChangePassword(deps: ChangePasswordDeps): UseCase<ChangePasswordInput, void> {
@@ -31,9 +34,9 @@ export function createChangePassword(deps: ChangePasswordDeps): UseCase<ChangePa
         }
         throw error;
       }
-      // 확인용으로 만든 세션만 끝낸다. 사용자가 쓰고 있는 세션은 유지한다.
+      // 확인용으로 만든 세션은 끝낸다. 사용자가 쓰고 있는 세션은 changePassword가 유지하고 다른 기기의 세션은 끝낸다.
       await deps.auth.signOut(check.session);
-      await deps.auth.changePassword(memberId, input.newPassword);
+      await deps.auth.changePassword(input.session, input.newPassword);
     },
   };
 }

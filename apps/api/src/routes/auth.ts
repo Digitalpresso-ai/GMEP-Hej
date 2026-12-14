@@ -16,6 +16,7 @@ import {
   createSignIn,
   createSignOut,
   createSignUp,
+  Unauthenticated,
   type AuthSession,
 } from '@gmep-hej/core';
 import { readSessionCookie } from '../middleware/session-cookie';
@@ -103,8 +104,10 @@ export const authRoutes: RouteModule = (r) => {
     action: 'auth.changePassword',
     body: changePasswordRequestSchema,
     response: noContent,
-    handler: async ({ viewer, deps, body }) => {
-      await createChangePassword(deps).execute(viewer, body);
+    handler: async ({ viewer, deps, body, session }) => {
+      // 허용 역할 검사를 통과했으면 viewer 미들웨어가 확인한 세션이 있다.
+      if (session.current === null) throw new Unauthenticated();
+      await createChangePassword(deps).execute(viewer, { ...body, session: session.current });
     },
   });
 };

@@ -321,9 +321,10 @@ describe('POST /api/auth/password-reset', () => {
 });
 
 describe('POST /api/auth/password', () => {
-  it.each(['pending', 'approved', 'admin'] as const)('%s는 현재 비밀번호를 확인한 뒤 바꾸고 현재 세션을 유지한다', async (role) => {
+  it.each(['pending', 'approved', 'admin'] as const)('%s는 현재 비밀번호를 확인한 뒤 바꾸고 현재 세션을 유지한다. 다른 기기 세션은 끝난다', async (role) => {
     const t = createTestApi();
     const member = roleMembers[role];
+    const otherDevice = t.deps.auth.createSession(member.id);
 
     const res = await t.request(role, 'POST', '/api/auth/password', {
       body: { currentPassword: testPassword, newPassword: 'changed-password-1' },
@@ -333,6 +334,7 @@ describe('POST /api/auth/password', () => {
     expect(t.deps.auth.passwordOf(member.id)).toBe('changed-password-1');
     const me = await t.request(role, 'GET', '/api/me');
     expect(await me.json()).toMatchObject({ memberId: member.id });
+    expect(await t.deps.auth.verifySession(otherDevice)).toBeNull();
   });
 
   it('현재 비밀번호가 틀리면 currentPassword 칸 오류로 422이고 바꾸지 않는다', async () => {

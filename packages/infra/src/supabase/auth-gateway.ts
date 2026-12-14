@@ -2,7 +2,6 @@ import {
   Conflict,
   duplicateEmailMessage,
   invalidCredentialsMessage,
-  NotFound,
   Unauthenticated,
   Validation,
   type AuthGateway,
@@ -156,12 +155,25 @@ export class SupabaseAuthGateway implements AuthGateway {
     }
   }
 
-  async changePassword(accountId: string, newPassword: string): Promise<void> {
-    if (!isAccountId(accountId)) throw new NotFound('계정을 찾을 수 없습니다.');
-    const { error } = await this.admin.auth.admin.updateUserById(accountId, { password: newPassword });
+  /**
+   * 사용자 세션으로 비밀번호를 바꾼다. Supabase Auth는 이 경우 요청한 세션만 남기고 같은 계정의 다른 세션을 끝낸다.
+   * 관리자 API(updateUserById)로 바꾸면 요청한 세션까지 모두 끝나 바꾼 직후 로그아웃된다.
+   * viewer 미들웨어가 만료 직전 토큰을 이미 갱신했으므로 setSession은 토큰을 다시 갱신하지 않고 쿠키 값이 그대로 유효하다.
+   */
+  async changePassword(session: AuthSession, newPassword: string): Promise<void> {
+    const { access_token: accessToken, refresh_token: refreshToken } = session;
+    if (!accessToken || !refreshToken) throw new Unauthenticated();
+    const client = this.userClient();
+    const { error: sessionError } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (sessionError) {
+      if (isRejection(sessionError)) throw new Unauthenticated();
+      throw sessionError;
+    }
+    const { error } = await client.auth.updateUser({ password: newPassword });
     if (error) {
-      if (isUserNotFound(error)) throw new NotFound('계정을 찾을 수 없습니다.');
-      throw passwordError(error, 'newPassword');
+      const mapped = passwordError(error, 'newPassword');
+      if (mapped === error && isRejection(error)) throw new Unauthenticated();
+      throw mapped;
     }
   }
 
