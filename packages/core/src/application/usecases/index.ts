@@ -21,6 +21,7 @@ import { createListCohorts, listCohortsAction } from './cohorts/list-cohorts';
 import { createListMembers, listMembersAction } from './members/list-members';
 import { createRequestOwnPhotoUpload, requestOwnPhotoUploadAction } from './members/request-own-photo-upload';
 import { createSetOwnPhoto, setOwnPhotoAction } from './members/set-own-photo';
+import { createWithdrawMember, withdrawMemberAction } from './members/withdraw-member';
 import { createUpdateOwnApplication, updateOwnApplicationAction } from './members/update-own-application';
 import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
 import { createViewOwnApplication, viewOwnApplicationAction } from './members/view-own-application';
@@ -47,6 +48,7 @@ export * from './members/view-own-application';
 export * from './members/update-own-application';
 export * from './members/request-own-photo-upload';
 export * from './members/set-own-photo';
+export * from './members/withdraw-member';
 export * from './admin/list-applications';
 export * from './admin/count-pending-applications';
 export * from './admin/approve-member';
@@ -74,6 +76,7 @@ const memberUseCases = [
   { name: 'updateOwnApplication', action: updateOwnApplicationAction, create: createUpdateOwnApplication },
   { name: 'requestOwnPhotoUpload', action: requestOwnPhotoUploadAction, create: createRequestOwnPhotoUpload },
   { name: 'setOwnPhoto', action: setOwnPhotoAction, create: createSetOwnPhoto },
+  { name: 'withdrawMember', action: withdrawMemberAction, create: createWithdrawMember },
   { name: 'listApplications', action: listApplicationsAction, create: createListApplications },
   {
     name: 'countPendingApplications',
