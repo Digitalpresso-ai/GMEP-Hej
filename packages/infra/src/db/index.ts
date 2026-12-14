@@ -3,5 +3,8 @@ export { DrizzleCohortRepository } from './repositories/cohort-repository';
 export { DrizzleMemberRepository } from './repositories/member-repository';
 export { DrizzleNewsRepository } from './repositories/news-repository';
 export { DrizzleCoupInterestRepository, DrizzleCoupRepository } from './repositories/coup-repository';
+export { DrizzleActivityPhotoRepository } from './repositories/activity-photo-repository';
+export { DrizzleBylawsRepository } from './repositories/bylaws-repository';
+export { DrizzleDuesRepository } from './repositories/dues-repository';
 export { createDrizzleRepositories, DrizzleUnitOfWork } from './unit-of-work';
 export { initialCohorts, seedInitialCohorts } from './seed';
