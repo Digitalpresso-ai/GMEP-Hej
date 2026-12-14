@@ -11,3 +11,10 @@ export {
   type SupabaseAuthGatewayConfig,
   type SupabaseSession,
 } from './auth-gateway';
+export {
+  createSupabaseFileStorage,
+  defaultStorageBucket,
+  defaultViewUrlExpiresInSeconds,
+  SupabaseFileStorage,
+  type SupabaseFileStorageConfig,
+} from './file-storage';
