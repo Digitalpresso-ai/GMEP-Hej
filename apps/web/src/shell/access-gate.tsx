@@ -1,5 +1,6 @@
 import type { MeResponse } from '@gmep-hej/contracts';
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { ButtonLink } from '../components/button';
 import { EmptyState } from '../components/empty-state';
 import { LockPanel } from '../components/layout';
@@ -26,6 +27,7 @@ export type AccessNoticeProps = { area: GatedArea; me: MeResponse };
 
 /** 시안 #mlock: 권한이 없는 역할에게 보여 주는 안내 상자. */
 export function AccessNotice({ area, me }: AccessNoticeProps) {
+  const { pathname } = useLocation();
   if (me.role === 'anon') {
     return (
       <LockPanel
@@ -42,7 +44,8 @@ export function AccessNotice({ area, me }: AccessNoticeProps) {
                 회원가입
               </ButtonLink>
             )}
-            <ButtonLink to="/login" onInk>
+            {/* 로그인 화면이 로그인 뒤 이 화면으로 돌아오도록 경로를 넘긴다. */}
+            <ButtonLink to="/login" state={{ from: pathname }} onInk>
               로그인
             </ButtonLink>
           </>
