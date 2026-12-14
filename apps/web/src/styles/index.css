@@ -56,6 +56,19 @@
  */
 @theme {
   --font-sans: "Schibsted Grotesk", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+
+  /* 시안 .faces의 bob: 승인 동문 홈의 얼굴이 6초마다 위로 10px 올라갔다 내려온다. 유틸리티는 animate-bob */
+  --animate-bob: bob 6s ease-in-out infinite;
+
+  @keyframes bob {
+    0%,
+    100% {
+      margin-top: 0;
+    }
+    50% {
+      margin-top: -10px;
+    }
+  }
 }
 
 @layer base {

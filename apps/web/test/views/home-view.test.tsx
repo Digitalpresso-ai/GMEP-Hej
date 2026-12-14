@@ -72,6 +72,16 @@ describe('HomeView', () => {
     expect(await screen.findByRole('dialog', { name: '회원3' })).toBeTruthy();
   });
 
+  it('승인 동문 홈의 얼굴은 동작 줄이기를 켜지 않은 경우에만 bob 애니메이션으로 움직이고, 자리마다 0.7초씩 어긋나게 시작한다', async () => {
+    stubServer();
+    renderWithSession(<HomeView />, ME.approved);
+    const face = await screen.findByRole('button', { name: '회원3 프로필' });
+    const faces = [...face.parentElement!.children] as HTMLElement[];
+    expect(faces.length).toBeGreaterThan(1);
+    for (const element of faces) expect(element.className.split(' ')).toContain('motion-safe:animate-bob');
+    expect(faces.slice(0, 3).map((element) => element.style.animationDelay)).toEqual(['0s', '-0.7s', '-1.4s']);
+  });
+
   it('비어 있으면 안내 문구를, 불러오지 못하면 알림을 보여 준다', async () => {
     stubServer({ counts: { members: 0, press: 0, investment: 0, coup: 0 }, recentNews: [], openOpportunities: [], recentMembers: [], recentPhotos: [] });
     renderWithSession(<HomeView />, ME.admin);

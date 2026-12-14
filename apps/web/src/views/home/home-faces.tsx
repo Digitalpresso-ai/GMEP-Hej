@@ -14,12 +14,19 @@ const slots: readonly (readonly [number, number, number])[] = [
 // 시안 .faces .f0~.f3의 바탕색
 const faceTones = ['bg-brick text-brick-ink', 'bg-mute text-bg', 'bg-press text-brick-ink', 'bg-line text-ink'] as const;
 
+// 위치는 transform으로 잡으므로 bob 애니메이션은 margin-top을 움직인다(시안과 같다).
+// motion-safe: 사용자가 동작 줄이기를 켜면 움직이지 않는다.
 const faceBase =
-  'absolute grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full p-0 font-extrabold';
+  'absolute grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full p-0 font-extrabold motion-safe:animate-bob';
+
+/** 시안: 자리마다 0.7초씩 어긋나게 시작한다(6초 주기 안에서). */
+function bobDelay(index: number): string {
+  return `${-(((index * 7) % 60) / 10)}s`;
+}
 
 function slotStyle(index: number) {
   const [x, y, w] = slots[index]!;
-  return { left: `${x}%`, top: `${y}%`, width: `${w}%`, fontSize: `calc(${w}vw * 0.32)` };
+  return { left: `${x}%`, top: `${y}%`, width: `${w}%`, fontSize: `calc(${w}vw * 0.32)`, animationDelay: bobDelay(index) };
 }
 
 export type HomeFacesProps = {
@@ -54,7 +61,7 @@ export function HomeFaces({ members, total, onOpen }: HomeFacesProps) {
             onClick={() => onOpen(member)}
             className={cx(
               faceBase,
-              'border-[3px] border-ink shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition-transform hover:z-[2] hover:scale-[1.12]',
+              'border-[3px] border-ink shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition-transform hover:z-[2] hover:scale-[1.12] hover:[animation-play-state:paused]',
               faceTones[index % faceTones.length],
             )}
             style={slotStyle(index)}
