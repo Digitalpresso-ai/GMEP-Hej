@@ -46,7 +46,7 @@ describe('관리자 라우트 공통', () => {
 });
 
 describe('GET /api/admin/applications', () => {
-  it('승인 대기와 반려 신청을 가입 순으로 돌려주고 연락처는 가입 이메일만 넣는다', async () => {
+  it('승인 대기·반려 신청 뒤에 승인 동문을 가입 순으로 돌려주고 연락처는 가입 이메일만 넣는다', async () => {
     const t = createTestApi({ members: [minimalApplicant, rejectedApplicant] });
 
     const res = await t.request('admin', 'GET', '/api/admin/applications');
@@ -54,10 +54,12 @@ describe('GET /api/admin/applications', () => {
     const items = applicationListResponseSchema.parse(raw);
 
     expect(res.status).toBe(200);
-    expect(items.map((i) => [i.id, i.status])).toEqual([
-      [roleMembers.pending.id, 'pending'],
-      [rejectedApplicant.id, 'rejected'],
-      [minimalApplicant.id, 'pending'],
+    expect(items.map((i) => [i.id, i.status, i.isAdmin])).toEqual([
+      [roleMembers.pending.id, 'pending', false],
+      [rejectedApplicant.id, 'rejected', false],
+      [minimalApplicant.id, 'pending', false],
+      [roleMembers.approved.id, 'approved', false],
+      [roleMembers.admin.id, 'approved', true],
     ]);
     expect(items[0]).toEqual({
       id: roleMembers.pending.id,
@@ -68,10 +70,41 @@ describe('GET /api/admin/applications', () => {
       title: roleMembers.pending.title,
       email: roleMembers.pending.email,
       status: 'pending',
+      isAdmin: false,
       createdAt: fixtureDate.toISOString(),
+      approvedAt: null,
     });
     expect(items[2]).toMatchObject({ company: null, title: null, cohortLabel: 'Hej 2기 (2027)', createdAt: later.toISOString() });
-    for (const item of raw) for (const hidden of ['phone', 'link', 'photoUrl', 'photoPath']) expect(item).not.toHaveProperty(hidden);
+    expect(items[4]).toEqual({
+      id: roleMembers.admin.id,
+      name: roleMembers.admin.name,
+      cohortId: 'cohort-1',
+      cohortLabel: 'Hej 1기 (2026)',
+      company: roleMembers.admin.company,
+      title: roleMembers.admin.title,
+      email: roleMembers.admin.email,
+      status: 'approved',
+      isAdmin: true,
+      createdAt: fixtureDate.toISOString(),
+      approvedAt: fixtureDate.toISOString(),
+    });
+    for (const item of raw) {
+      for (const hidden of ['phone', 'link', 'photoUrl', 'photoPath', 'approvedBy']) expect(item).not.toHaveProperty(hidden);
+    }
+  });
+
+  it('관리자 지정·해제 결과가 다음 목록의 isAdmin에 반영된다', async () => {
+    const t = createTestApi();
+    const isAdminOf = async (memberId: string) => {
+      const items = applicationListResponseSchema.parse(await (await t.request('admin', 'GET', '/api/admin/applications')).json());
+      return items.find((i) => i.id === memberId)?.isAdmin;
+    };
+
+    expect(await isAdminOf(roleMembers.approved.id)).toBe(false);
+    await t.request('admin', 'POST', `/api/admin/members/${roleMembers.approved.id}/grant-admin`);
+    expect(await isAdminOf(roleMembers.approved.id)).toBe(true);
+    await t.request('admin', 'POST', `/api/admin/members/${roleMembers.approved.id}/revoke-admin`);
+    expect(await isAdminOf(roleMembers.approved.id)).toBe(false);
   });
 });
 

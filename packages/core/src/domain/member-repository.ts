@@ -10,7 +10,7 @@ export interface MemberRepository {
   findByEmail(email: string): Promise<Member | null>;
   /** 승인된 회원(관리자 포함). 동문수첩과 홈에 쓴다. */
   listApproved(): Promise<Member[]>;
-  /** 승인 대기와 반려 상태의 신청. 관리자 승인 화면에 쓴다. */
+  /** 승인 대기와 반려 상태의 신청. 관리 화면은 listApproved와 함께 써서 승인 동문 탭까지 채운다. */
   listApplications(): Promise<Member[]>;
   countApproved(): Promise<number>;
   /** 승인 대기 신청 수. 관리 탭 배지에 쓴다. */

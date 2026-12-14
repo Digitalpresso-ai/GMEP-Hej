@@ -65,7 +65,9 @@ export const APPLICATIONS: ApplicationItem[] = [
     title: '매니저',
     email: 'minji@example.test',
     status: 'pending',
+    isAdmin: false,
     createdAt: '2026-12-01T09:00:00+09:00',
+    approvedAt: null,
   },
   {
     id: 'a2',
@@ -76,7 +78,9 @@ export const APPLICATIONS: ApplicationItem[] = [
     title: null,
     email: 'woo@example.test',
     status: 'rejected',
+    isAdmin: false,
     createdAt: '2026-11-20T09:00:00+09:00',
+    approvedAt: null,
   },
 ];
 

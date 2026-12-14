@@ -19,7 +19,7 @@ import {
   createRevokeAdmin,
   createRevokeApproval,
 } from '@gmep-hej/core';
-import { withNulls } from './nullable';
+import { isoOrNull, withNulls } from './nullable';
 import { memberIdParamsSchema } from './params';
 import type { RouteModule } from './registrar';
 
@@ -40,7 +40,9 @@ export const adminRoutes: RouteModule = (r) => {
         ...withNulls(item, ['company', 'title']),
         email: item.email,
         status: item.status,
+        isAdmin: item.isAdmin,
         createdAt: item.createdAt.toISOString(),
+        approvedAt: isoOrNull(item.approvedAt),
       })),
   });
 

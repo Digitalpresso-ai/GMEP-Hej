@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { emailSchema, idSchema, isoDateTimeSchema, memberStatusSchema } from './common';
 
-/** 가입 신청 목록 항목. 관리자가 가입 이메일로 본인 여부를 확인한다. */
+/**
+ * 관리 화면 목록 항목(승인 대기·반려 신청과 승인 동문). 관리자가 가입 이메일로 본인 여부를 확인한다.
+ * isAdmin으로 관리자 지정·해제 버튼을 고르고, approvedAt은 승인된 회원에만 있다.
+ */
 export const applicationItemSchema = z.object({
   id: idSchema,
   name: z.string(),
@@ -11,7 +14,9 @@ export const applicationItemSchema = z.object({
   title: z.string().nullable(),
   email: emailSchema,
   status: memberStatusSchema,
+  isAdmin: z.boolean(),
   createdAt: isoDateTimeSchema,
+  approvedAt: isoDateTimeSchema.nullable(),
 });
 export type ApplicationItem = z.infer<typeof applicationItemSchema>;
 
