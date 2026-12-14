@@ -1,6 +1,5 @@
 // 영역별 유스케이스를 둔다. 파일 하나에 유스케이스 하나.
 // useCases 목록에 등록한 유스케이스는 역할 표 테스트(test/application/usecases/role-table.test.ts)에 자동으로 포함된다.
-import type { Action } from '../../domain/policy';
 import { approveMemberAction, createApproveMember } from './admin/approve-member';
 import {
   countPendingApplicationsAction,
@@ -25,7 +24,10 @@ import { createSetOwnPhoto, setOwnPhotoAction } from './members/set-own-photo';
 import { createUpdateOwnApplication, updateOwnApplicationAction } from './members/update-own-application';
 import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
 import { createViewOwnApplication, viewOwnApplicationAction } from './members/view-own-application';
-import type { UseCase, UseCaseDependencies } from './types';
+import { bylawsDuesUseCases } from './bylaws-dues';
+import { newsCoupUseCases } from './news-coup';
+import { photoUseCases } from './photos';
+import type { UseCaseEntry } from './types';
 
 export type * from './types';
 export * from './auth/me-output';
@@ -52,14 +54,12 @@ export * from './admin/reject-member';
 export * from './admin/revoke-approval';
 export * from './admin/grant-admin';
 export * from './admin/revoke-admin';
+// 영역별 폴더. 각 폴더의 index.ts가 그 영역의 유스케이스를 다시 내보내고 목록에 등록한다.
+export * from './news-coup';
+export * from './photos';
+export * from './bylaws-dues';
 
-export interface UseCaseEntry {
-  readonly name: string;
-  readonly action: Action;
-  readonly create: (deps: UseCaseDependencies) => UseCase<never, unknown>;
-}
-
-export const useCases = [
+const memberUseCases = [
   { name: 'signUp', action: signUpAction, create: createSignUp },
   { name: 'signIn', action: signInAction, create: createSignIn },
   { name: 'signOut', action: signOutAction, create: createSignOut },
@@ -86,3 +86,11 @@ export const useCases = [
   { name: 'grantAdmin', action: grantAdminAction, create: createGrantAdmin },
   { name: 'revokeAdmin', action: revokeAdminAction, create: createRevokeAdmin },
 ] as const satisfies readonly UseCaseEntry[];
+
+/** 전체 유스케이스 목록. 영역 폴더의 목록을 합친다. */
+export const useCases: readonly UseCaseEntry[] = [
+  ...memberUseCases,
+  ...newsCoupUseCases,
+  ...photoUseCases,
+  ...bylawsDuesUseCases,
+];

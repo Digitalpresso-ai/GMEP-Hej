@@ -33,3 +33,10 @@ export interface UseCase<Input, Output> {
   /** 첫 단계에서 authorize(viewer, action)를 호출한다. 거부되면 저장소·포트를 호출하지 않는다. */
   execute(viewer: Viewer, input: Input): Promise<Output>;
 }
+
+/** 유스케이스 목록의 항목. 목록에 등록하면 역할 표 테스트가 자동으로 포함한다. */
+export interface UseCaseEntry {
+  readonly name: string;
+  readonly action: Action;
+  readonly create: (deps: UseCaseDependencies) => UseCase<never, unknown>;
+}
