@@ -1,4 +1,4 @@
-import { PHOTO_CONTENT_TYPES } from '@gmep-hej/contracts';
+import { PHOTO_CONTENT_TYPES, PHOTO_MESSAGES } from '@gmep-hej/contracts';
 import { useState, type ChangeEvent } from 'react';
 import { removeProfilePhoto, uploadProfilePhoto } from '../../api/application';
 import { Avatar } from '../../components/avatar';
@@ -8,6 +8,10 @@ import { FormError, FormNote } from '../../components/field';
 import { useToast } from '../../components/toast';
 import { FormPanel } from '../../forms/form-panel';
 import { failureOf } from '../../forms/validation';
+import { shrinkPhotoFile } from '../../lib/shrink-photo';
+
+// 시안 shrink(file, 800): 프로필 사진은 긴 변 800px로 줄인다.
+const PROFILE_PHOTO_LONG_EDGE = 800;
 
 export type PhotoSectionProps = {
   name: string;
@@ -30,7 +34,13 @@ export function PhotoSection({ name, photoUrl, canView, onChange }: PhotoSection
     setBusy(true);
     setMessage(null);
     try {
-      const url = await uploadProfilePhoto(file);
+      const shrunk = await shrinkPhotoFile(file, PROFILE_PHOTO_LONG_EDGE);
+      if (shrunk === null) {
+        // 줄인 뒤에도 규칙에 맞지 않으면 업로드 주소를 요청하지 않는다.
+        setMessage(PHOTO_MESSAGES.fileRule);
+        return;
+      }
+      const url = await uploadProfilePhoto(shrunk);
       onChange(url);
       toast(canView ? '사진을 바꿨습니다' : '사진을 올렸습니다. 승인 후 동문수첩에 보입니다');
     } catch (error) {

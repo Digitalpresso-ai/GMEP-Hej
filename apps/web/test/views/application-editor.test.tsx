@@ -1,7 +1,7 @@
+import { PHOTO_MESSAGES } from '@gmep-hej/contracts';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PHOTO_TYPE_MESSAGE } from '../../src/api/application';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JoinView } from '../../src/views/join/join-view';
 import { json, noContent, stubFetch } from '../fetch-mock';
 import { COHORTS, MY_APPLICATION } from '../fixtures';
@@ -83,12 +83,51 @@ describe('내 신청서', () => {
     expect(screen.getByRole('button', { name: '사진 지우기' })).toBeTruthy();
   });
 
-  it('지원하지 않는 사진 형식은 안내한다', async () => {
-    stubServer();
+  it('지원하지 않는 사진 형식은 올리기 전에 안내한다', async () => {
+    const { calls } = stubServer();
     renderWithSession(<JoinView />, ME.pending, '/join');
     const input = await screen.findByLabelText('사진 올리기');
     await userEvent.upload(input, new File(['x'], 'me.gif', { type: 'image/gif' }), { applyAccept: false });
-    expect(await screen.findByText(PHOTO_TYPE_MESSAGE)).toBeTruthy();
+    expect(await screen.findByText(PHOTO_MESSAGES.fileRule)).toBeTruthy();
+    expect(calls().some((c) => c.url === '/api/me/photo/upload-url')).toBe(false);
+  });
+
+  describe('프로필 사진 줄이기', () => {
+    let encodedSize = 1000;
+
+    beforeEach(() => {
+      // jsdom에는 이미지 디코딩과 캔버스가 없다. 3200×2400 사진을 읽고, 줄인 결과는 정한 크기의 JPEG로 만든다.
+      vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 3200, height: 2400, close: vi.fn() })));
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type) => {
+        callback(new Blob([new Uint8Array(encodedSize)], { type: type ?? 'image/png' }));
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      encodedSize = 1000;
+    });
+
+    it('긴 변 800px JPEG로 줄여 올린다', async () => {
+      const { calls } = stubServer({ 'GET /api/me/application': () => json(200, { ...MY_APPLICATION, status: 'approved' }) });
+      renderWithSession(<JoinView />, ME.approved, '/join');
+      await userEvent.upload(await screen.findByLabelText('사진 올리기'), new File([new Uint8Array(10)], 'me.png', { type: 'image/png' }));
+      expect(await screen.findByText('사진 바꾸기')).toBeTruthy();
+      const canvas = vi.mocked(HTMLCanvasElement.prototype.toBlob).mock.contexts[0] as HTMLCanvasElement;
+      expect([canvas.width, canvas.height]).toEqual([800, 600]);
+      expect(calls().find((c) => c.url === '/api/me/photo/upload-url')?.body).toEqual({ contentType: 'image/jpeg' });
+      expect((calls().find((c) => c.url === UPLOAD_URL)?.body as Blob).size).toBe(1000);
+    });
+
+    it('줄인 뒤에도 5MB를 넘으면 올리기 전에 알린다', async () => {
+      encodedSize = 5 * 1024 * 1024 + 1;
+      const { calls } = stubServer();
+      renderWithSession(<JoinView />, ME.pending, '/join');
+      await userEvent.upload(await screen.findByLabelText('사진 올리기'), new File([new Uint8Array(10)], 'me.jpg', { type: 'image/jpeg' }));
+      expect(await screen.findByText(PHOTO_MESSAGES.fileRule)).toBeTruthy();
+      expect(calls().some((c) => c.url === '/api/me/photo/upload-url')).toBe(false);
+    });
   });
 
   it('비밀번호 변경: 현재 비밀번호가 틀리면 서버 문구를 칸 아래에 보여 준다', async () => {
