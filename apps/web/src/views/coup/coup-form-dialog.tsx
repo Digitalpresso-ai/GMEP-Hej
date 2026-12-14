@@ -1,6 +1,7 @@
 import {
   COUP_LIMITS,
   coupInputSchema,
+  PHOTO_MESSAGES,
   type CoupAchievement,
   type CoupCategory,
   type CoupInput,
@@ -16,10 +17,14 @@ import { FormActions, FormGrid, FormNote, SelectField, TextAreaField, TextField 
 import { PressedGroup } from '../../components/pressed-group';
 import { useToast } from '../../components/toast';
 import { failureOf, validate, type FieldErrors } from '../../forms/validation';
+import { shrinkPhotoFile } from '../../lib/shrink-photo';
 import { useSession } from '../../session/session';
 import { todayInSeoul } from '../news/news-labels';
 import { coupCategoryLabels, coupCategoryOrder, recruitStatusLabels } from './coup-labels';
 import { PartnerPicker } from './partner-picker';
+
+// 시안 shrink(file, 1600): 성과 대표 사진은 긴 변 1600px로 줄인다.
+const COUP_PHOTO_LONG_EDGE = 1600;
 
 const kindOptions = [
   { value: 'opportunity' as const, label: '함께할 기회' },
@@ -164,7 +169,13 @@ function CoupForm({ post, defaultKind, onKindChange, onClose, onChanged }: CoupF
     setErrors({});
     setBusy(true);
     try {
-      const sent = kind === 'achievement' && photo ? { ...body, photoPath: await uploadCoupPhoto(photo) } : body;
+      const shrunk = kind === 'achievement' && photo ? await shrinkPhotoFile(photo, COUP_PHOTO_LONG_EDGE) : undefined;
+      if (shrunk === null) {
+        // 줄인 뒤에도 규칙에 맞지 않으면 업로드 주소를 요청하지 않는다.
+        setErrors({ photo: PHOTO_MESSAGES.fileRule });
+        return;
+      }
+      const sent = shrunk ? { ...body, photoPath: await uploadCoupPhoto(shrunk) } : body;
       if (post) await updateCoup(post.id, sent);
       else await createCoup(sent);
       toast('올렸습니다');

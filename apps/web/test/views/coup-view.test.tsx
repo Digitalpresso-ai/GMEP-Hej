@@ -1,6 +1,7 @@
+import { PHOTO_MESSAGES } from '@gmep-hej/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoupView } from '../../src/views/coup/coup-view';
 import { json, stubFetch } from '../fetch-mock';
 import { MEMBERS } from '../fixtures';
@@ -168,5 +169,84 @@ describe('Co-up', () => {
     await userEvent.click(await within(dialog).findByRole('checkbox', { name: /회원1/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
     expect(within(dialog).getByText('함께한 동문을 한 명 이상 골라 주세요.')).toBeTruthy();
+  });
+
+  describe('성과 대표 사진', () => {
+    const UPLOAD_URL = 'https://storage.example.test/upload/coup?token=t';
+
+    beforeEach(() => {
+      // jsdom에는 이미지 디코딩과 캔버스가 없다. 3200×2400 사진을 읽고, 줄인 결과는 1000바이트 JPEG로 만든다.
+      vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 3200, height: 2400, close: vi.fn() })));
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback, type) {
+        callback(new Blob([new Uint8Array(1000)], { type: type ?? 'image/png' }));
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function stubWithUpload() {
+      return stubServer((url) => {
+        if (url === '/api/coups/photo/upload-url') return json(200, { path: 'coup-photos/m-approved/f1.jpg', url: UPLOAD_URL });
+        if (url === UPLOAD_URL) return new Response(null, { status: 200 });
+        return undefined;
+      });
+    }
+
+    async function openAchievementForm() {
+      renderWithSession(<CoupView />, ME.approved, '/coup');
+      await screen.findByRole('heading', { name: OPPORTUNITIES[0]!.title });
+      await userEvent.click(screen.getByRole('button', { name: '함께 해낸 성과' }));
+      await userEvent.click(screen.getByRole('button', { name: '성과 공유하기' }));
+      const dialog = screen.getByRole('dialog', { name: '함께 해낸 성과 공유하기' });
+      await userEvent.type(within(dialog).getByLabelText('무엇을 함께 했나요*'), '테스트 공동 수주');
+      await userEvent.type(within(dialog).getByLabelText('성과 한 줄*'), '공동 수주');
+      await userEvent.click(await within(dialog).findByRole('checkbox', { name: /홍길동/ }));
+      return dialog;
+    }
+
+    it('긴 변 1600px JPEG로 줄여 올리고, 올린 경로를 성과와 함께 보낸다', async () => {
+      const { calls } = stubWithUpload();
+      const dialog = await openAchievementForm();
+      await userEvent.upload(within(dialog).getByLabelText('대표 사진'), new File([new Uint8Array(10)], 'big.png', { type: 'image/png' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+      await waitFor(() => expect(calls().some((c) => c.url === '/api/coups' && c.method === 'POST')).toBe(true));
+      const canvas = vi.mocked(HTMLCanvasElement.prototype.toBlob).mock.contexts[0] as HTMLCanvasElement;
+      expect([canvas.width, canvas.height]).toEqual([1600, 1200]);
+      expect(calls().find((c) => c.url === '/api/coups/photo/upload-url')?.body).toEqual({ contentType: 'image/jpeg' });
+      const put = calls().find((c) => c.url === UPLOAD_URL);
+      expect((put?.body as Blob).size).toBe(1000);
+      expect(calls().find((c) => c.url === '/api/coups' && c.method === 'POST')?.body).toMatchObject({
+        photoPath: 'coup-photos/m-approved/f1.jpg',
+      });
+    });
+
+    it('허용하지 않는 형식이면 올리기 전에 칸 아래에 알리고 요청하지 않는다', async () => {
+      const { calls } = stubWithUpload();
+      const dialog = await openAchievementForm();
+      await userEvent.upload(within(dialog).getByLabelText('대표 사진'), new File(['x'], 'a.gif', { type: 'image/gif' }), {
+        applyAccept: false,
+      });
+      await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+      expect(await within(dialog).findByText(PHOTO_MESSAGES.fileRule)).toBeTruthy();
+      expect(calls().some((c) => c.url === '/api/coups/photo/upload-url' || c.url === '/api/coups')).toBe(false);
+    });
+
+    it('줄인 뒤에도 5MB를 넘으면 올리기 전에 알린다', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type) => {
+        callback(new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: type ?? 'image/png' }));
+      });
+      const { calls } = stubWithUpload();
+      const dialog = await openAchievementForm();
+      await userEvent.upload(within(dialog).getByLabelText('대표 사진'), new File([new Uint8Array(10)], 'big.jpg', { type: 'image/jpeg' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+      expect(await within(dialog).findByText(PHOTO_MESSAGES.fileRule)).toBeTruthy();
+      expect(calls().some((c) => c.url === '/api/coups/photo/upload-url')).toBe(false);
+    });
   });
 });
