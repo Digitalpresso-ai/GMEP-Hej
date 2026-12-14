@@ -4,3 +4,4 @@ export * from './news-repository';
 export * from './coup';
 export * from './coup-repository';
 export * from './coup-photo-path';
+export * from './coup-content';
