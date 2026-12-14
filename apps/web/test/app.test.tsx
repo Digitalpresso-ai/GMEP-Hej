@@ -44,9 +44,18 @@ describe('라우팅', () => {
   });
 
   it('메뉴를 누르면 화면이 바뀐다', async () => {
-    renderApp('/');
+    renderApp('/', async () => ME.approved);
     await userEvent.click(await screen.findByRole('link', { name: '동문 소식' }));
     expect(await screen.findByRole('heading', { level: 2, name: '동문 소식' })).toBeTruthy();
+  });
+
+  it.each([
+    ['/news', '동문 소식은 승인된 동문에게만 열립니다'],
+    ['/coup', 'Co-up은 승인된 동문에게만 열립니다'],
+    ['/bylaws', '정관은 승인된 동문에게만 열립니다'],
+  ])('비로그인이 %s 주소로 들어오면 접근 안내를 보여 준다', async (path, title) => {
+    renderApp(path);
+    expect(await screen.findByRole('heading', { level: 3, name: title })).toBeTruthy();
   });
 });
 

@@ -10,14 +10,17 @@ export type MenuItem = {
 
 const always = () => true;
 
-/** 시안의 머리 영역 메뉴 순서. 회비는 승인 동문·관리자, 관리는 관리자에게만 보인다. */
+/**
+ * 시안의 머리 영역 메뉴 순서. 비로그인과 승인 대기자는 게시물을 볼 수 없으므로 홈만 보인다.
+ * 나머지 메뉴는 승인 동문·관리자, 관리는 관리자에게만 보인다.
+ */
 export const MENU: readonly MenuItem[] = [
   { to: '/', label: '홈', visible: always },
-  { to: '/members', label: '동문수첩', visible: always },
-  { to: '/news', label: '동문 소식', visible: always },
-  { to: '/coup', label: 'Co-up', visible: always },
-  { to: '/photos', label: '활동사진', visible: always },
-  { to: '/bylaws', label: '정관', visible: always },
+  { to: '/members', label: '동문수첩', visible: isMemberRole },
+  { to: '/news', label: '동문 소식', visible: isMemberRole },
+  { to: '/coup', label: 'Co-up', visible: isMemberRole },
+  { to: '/photos', label: '활동사진', visible: isMemberRole },
+  { to: '/bylaws', label: '정관', visible: isMemberRole },
   { to: '/dues', label: '회비', visible: isMemberRole },
   { to: '/admin', label: '관리', visible: isAdmin },
 ];

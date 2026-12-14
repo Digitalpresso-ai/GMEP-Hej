@@ -13,7 +13,7 @@ function renderGate(area: GatedArea, key: keyof typeof ME) {
 }
 
 describe('AccessGate', () => {
-  it.each(['members', 'photos', 'dues'] as const)('%s: 승인 동문과 관리자에게 내용을 보여 준다', async (area) => {
+  it.each(['members', 'news', 'coup', 'photos', 'bylaws', 'dues'] as const)('%s: 승인 동문과 관리자에게 내용을 보여 준다', async (area) => {
     const { unmount } = renderGate(area, 'approved');
     expect(await screen.findByText('비공개 내용')).toBeTruthy();
     unmount();
@@ -36,6 +36,20 @@ describe('AccessGate', () => {
       screen.getByText('운영진이 승인하면 동문 명부와 연락처를 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.'),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: '신청 내용 수정' }).getAttribute('href')).toBe('/join');
+    expect(screen.queryByText('비공개 내용')).toBeNull();
+  });
+
+  it.each([
+    ['news', '동문 소식은 승인된 동문에게만 열립니다'],
+    ['coup', 'Co-up은 승인된 동문에게만 열립니다'],
+    ['bylaws', '정관은 승인된 동문에게만 열립니다'],
+  ] as const)('%s: 비로그인과 승인 대기에게 내용 대신 안내를 보여 준다', async (area, anonTitle) => {
+    const { unmount } = renderGate(area, 'anon');
+    expect(await screen.findByRole('heading', { name: anonTitle })).toBeTruthy();
+    expect(screen.queryByText('비공개 내용')).toBeNull();
+    unmount();
+    renderGate(area, 'pending');
+    expect(await screen.findByRole('heading', { name: '가입 승인을 기다리고 있습니다' })).toBeTruthy();
     expect(screen.queryByText('비공개 내용')).toBeNull();
   });
 

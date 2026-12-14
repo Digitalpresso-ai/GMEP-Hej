@@ -6,7 +6,7 @@ import { joinActionOf } from '../../src/shell/menu';
 import { TopNav } from '../../src/shell/top-nav';
 import { ME, renderWithSession } from '../support';
 
-const base = ['홈', '동문수첩', '동문 소식', 'Co-up', '활동사진', '정관'];
+const memberMenu = ['홈', '동문수첩', '동문 소식', 'Co-up', '활동사진', '정관', '회비'];
 
 async function menuLabels(): Promise<string[]> {
   const nav = await screen.findByRole('navigation', { name: '주 메뉴' });
@@ -22,10 +22,11 @@ afterEach(() => {
 
 describe('TopNav 메뉴', () => {
   it.each([
-    ['anon', base],
-    ['pending', base],
-    ['approved', [...base, '회비']],
-    ['admin', [...base, '회비', '관리']],
+    ['anon', ['홈']],
+    ['pending', ['홈']],
+    ['rejected', ['홈']],
+    ['approved', memberMenu],
+    ['admin', [...memberMenu, '관리']],
   ] as const)('%s 역할에 맞는 메뉴를 표시한다', async (role, expected) => {
     renderWithSession(<TopNav />, ME[role]);
     await waitFor(async () => expect(await menuLabels()).toEqual(expected));

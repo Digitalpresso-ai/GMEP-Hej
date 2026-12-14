@@ -7,18 +7,24 @@ import { LockPanel } from '../components/layout';
 import { isAdmin, isMemberRole, useSession } from '../session/session';
 
 /** 접근 안내가 필요한 화면. 안내 제목의 주어를 정한다. */
-export type GatedArea = 'members' | 'photos' | 'dues' | 'admin';
+export type GatedArea = 'members' | 'news' | 'coup' | 'photos' | 'bylaws' | 'dues' | 'admin';
 
 const subject: Record<GatedArea, string> = {
   members: '동문 명부는',
+  news: '동문 소식은',
+  coup: 'Co-up은',
   photos: '활동사진은',
+  bylaws: '정관은',
   dues: '회비 안내는',
   admin: '관리 화면은',
 };
 
 const pendingDescription: Record<GatedArea, string> = {
   members: '운영진이 승인하면 동문 명부와 연락처를 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
+  news: '운영진이 승인하면 동문의 언론보도와 투자유치 소식을 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
+  coup: '운영진이 승인하면 Co-up 기회와 성과를 보고 올릴 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
   photos: '운영진이 승인하면 활동사진을 보고 올릴 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
+  bylaws: '운영진이 승인하면 동문회 정관을 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
   dues: '운영진이 승인하면 회비 안내와 납부 여부를 볼 수 있습니다. 신청 내용은 언제든 고칠 수 있습니다.',
   admin: '관리 화면은 관리자 권한이 있는 운영진에게만 보입니다.',
 };
