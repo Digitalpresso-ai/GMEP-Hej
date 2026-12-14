@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import {
+  adminFlagChangeResponseSchema,
+  applicationListResponseSchema,
+  approveMemberResponseSchema,
+  memberStatusChangeResponseSchema,
+  pendingCountResponseSchema,
+} from '../src/admin';
+
+const item = {
+  id: 'm1',
+  name: '회원1',
+  cohortId: 'c1',
+  cohortLabel: '테스트 1기',
+  company: null,
+  title: null,
+  email: 'member1@example.test',
+  status: 'pending',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+describe('applicationListResponseSchema', () => {
+  it('가입 이메일을 포함한 항목을 통과시킨다', () => {
+    expect(applicationListResponseSchema.parse([item])).toEqual([item]);
+  });
+  it('전화·링크·사진 경로·비밀번호는 제외한다', () => {
+    const parsed = applicationListResponseSchema.parse([
+      { ...item, phone: '010', link: 'https://example.test', photoPath: 'p', password: 'x' },
+    ]);
+    for (const key of ['phone', 'link', 'photoPath', 'password']) {
+      expect(parsed[0]).not.toHaveProperty(key);
+    }
+  });
+});
+
+describe('pendingCountResponseSchema', () => {
+  it('음수와 소수를 거부한다', () => {
+    expect(pendingCountResponseSchema.parse({ pendingCount: 3 })).toEqual({ pendingCount: 3 });
+    expect(pendingCountResponseSchema.safeParse({ pendingCount: -1 }).success).toBe(false);
+    expect(pendingCountResponseSchema.safeParse({ pendingCount: 1.5 }).success).toBe(false);
+  });
+});
+
+describe('승인·상태·관리자 결과 응답', () => {
+  it('승인 결과에 mailSent가 필요하다', () => {
+    const ok = { memberId: 'm1', status: 'approved', approvedAt: '2026-01-02T00:00:00.000Z', mailSent: false };
+    expect(approveMemberResponseSchema.parse(ok)).toEqual(ok);
+    expect(approveMemberResponseSchema.safeParse({ ...ok, mailSent: undefined }).success).toBe(false);
+  });
+  it('반려·승인 취소 결과를 통과시킨다', () => {
+    expect(memberStatusChangeResponseSchema.parse({ memberId: 'm1', status: 'rejected' })).toEqual({
+      memberId: 'm1',
+      status: 'rejected',
+    });
+  });
+  it('관리자 지정·해제 결과를 통과시킨다', () => {
+    expect(adminFlagChangeResponseSchema.parse({ memberId: 'm1', isAdmin: true })).toEqual({
+      memberId: 'm1',
+      isAdmin: true,
+    });
+    expect(adminFlagChangeResponseSchema.safeParse({ memberId: 'm1', isAdmin: 'yes' }).success).toBe(false);
+  });
+});
