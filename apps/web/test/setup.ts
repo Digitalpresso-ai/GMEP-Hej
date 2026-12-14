@@ -16,3 +16,6 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// jsdom은 window.scrollTo를 구현하지 않아 호출 때마다 오류를 기록한다.
+window.scrollTo = () => {};
