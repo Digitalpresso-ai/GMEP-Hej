@@ -7,6 +7,8 @@ import {
   createCountPendingApplications,
 } from './admin/count-pending-applications';
 import { createListApplications, listApplicationsAction } from './admin/list-applications';
+import { createRejectMember, rejectMemberAction } from './admin/reject-member';
+import { createRevokeApproval, revokeApprovalAction } from './admin/revoke-approval';
 import { changePasswordAction, createChangePassword } from './auth/change-password';
 import { createRequestPasswordReset, requestPasswordResetAction } from './auth/request-password-reset';
 import { createResetPassword, resetPasswordAction } from './auth/reset-password';
@@ -44,6 +46,8 @@ export * from './members/set-own-photo';
 export * from './admin/list-applications';
 export * from './admin/count-pending-applications';
 export * from './admin/approve-member';
+export * from './admin/reject-member';
+export * from './admin/revoke-approval';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -73,4 +77,6 @@ export const useCases = [
     create: createCountPendingApplications,
   },
   { name: 'approveMember', action: approveMemberAction, create: createApproveMember },
+  { name: 'rejectMember', action: rejectMemberAction, create: createRejectMember },
+  { name: 'revokeApproval', action: revokeApprovalAction, create: createRevokeApproval },
 ] as const satisfies readonly UseCaseEntry[];
