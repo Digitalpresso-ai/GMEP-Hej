@@ -17,6 +17,7 @@ import {
   type InMemoryCoupRepository,
   type InMemoryNewsRepository,
 } from './news-coup/in-memory';
+import { createInMemoryPhotoRepositories, type InMemoryActivityPhotoRepository } from './photos/in-memory';
 
 export interface InMemoryDependencies {
   readonly members: InMemoryMemberRepository;
@@ -24,6 +25,7 @@ export interface InMemoryDependencies {
   readonly news: InMemoryNewsRepository;
   readonly coups: InMemoryCoupRepository;
   readonly coupInterests: InMemoryCoupInterestRepository;
+  readonly photos: InMemoryActivityPhotoRepository;
   readonly auth: FakeAuthGateway;
   readonly storage: FakeFileStorage;
   readonly mailer: RecordingMailer;
@@ -49,6 +51,7 @@ export function createInMemoryDependencies(
     members,
     cohorts,
     ...createInMemoryNewsCoupRepositories(members),
+    ...createInMemoryPhotoRepositories(members),
   };
   return {
     ...repositories,
