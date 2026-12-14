@@ -43,6 +43,30 @@ export const noContent: ParseSchema<void> & { readonly [noContentMarker]: true }
   safeParse: () => ({ success: true, data: undefined }),
 };
 
+const textBodyMarker = Symbol('textBody');
+
+export interface TextBodySchema extends ParseSchema<string> {
+  readonly [textBodyMarker]: string;
+}
+
+/**
+ * JSON이 아닌 문자열 본문(CSV 등). 핸들러는 문자열을 돌려주고 응답의 Content-Type은 contentType이다.
+ * 파일 이름 같은 응답 헤더는 핸들러가 hono.header로 추가한다.
+ */
+export function textBody(contentType: string): TextBodySchema {
+  return {
+    [textBodyMarker]: contentType,
+    safeParse: (input) =>
+      typeof input === 'string'
+        ? { success: true, data: input }
+        : { success: false, error: { issues: [{ path: [], message: '문자열 본문이 아닙니다.' }] } },
+  };
+}
+
+function textBodyContentType(schema: ParseSchema<unknown>): string | undefined {
+  return (schema as Partial<TextBodySchema>)[textBodyMarker];
+}
+
 export interface SessionControl {
   /** 요청 쿠키에서 확인한 세션(갱신됐으면 갱신된 값). 비로그인이면 null. */
   readonly current: AuthSession | null;
@@ -72,7 +96,7 @@ interface RouteSpecBase<B, Q, P, O> {
   readonly body?: ParseSchema<B>;
   readonly query?: ParseSchema<Q>;
   readonly params?: ParseSchema<P>;
-  /** 응답 스키마. 핸들러 반환 값을 이 스키마로 parse한 결과만 내보낸다. 본문이 없으면 noContent. */
+  /** 응답 스키마. 핸들러 반환 값을 이 스키마로 parse한 결과만 내보낸다. 본문이 없으면 noContent, JSON이 아닌 문자열이면 textBody. */
   readonly response: ParseSchema<O>;
   /** 기본 200 */
   readonly status?: 200 | 201;
@@ -193,6 +217,8 @@ export function createRegistrar(api: Pick<Hono<AppEnv>, 'on'>, deps: AppDeps, ba
         const paths = parsed.error.issues.map((issue) => issue.path.map(String).join('.')).join(', ');
         throw new Error(`응답이 스키마와 맞지 않습니다: ${spec.method} ${fullPath} [${paths}]`);
       }
+      const textType = textBodyContentType(spec.response);
+      if (textType !== undefined) return c.body(parsed.data as string, spec.status ?? 200, { 'Content-Type': textType });
       return c.json(parsed.data as object, spec.status ?? 200);
     });
   }

@@ -2,7 +2,7 @@ import { errorBodySchema, loginRequestSchema, memberCardSchema } from '@gmep-hej
 import { roles, type Action, type Role } from '@gmep-hej/core';
 import { describe, expect, it } from 'vitest';
 import { withNulls } from '../../src/routes/nullable';
-import { noContent, type RouteModule } from '../../src/routes/registrar';
+import { noContent, textBody, type RouteModule } from '../../src/routes/registrar';
 import { createTestApi, roleMembers } from '../support';
 
 // 역할 수준별 행동 하나씩. 소유 조건 행동은 역할만 확인하고 소유 판정은 유스케이스가 한다.
@@ -183,6 +183,45 @@ describe('route: 입력 검증과 응답 변환', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual(expect.objectContaining({ code: 'internal' }));
     expect(String(t.logged[0]?.message)).toContain('GET /api/card');
+    expect(JSON.stringify(t.logged)).not.toContain('회원2');
+  });
+
+  it('textBody 응답은 문자열을 지정한 Content-Type으로 보내고 핸들러가 추가한 헤더를 유지한다', async () => {
+    const t = appWith((r) =>
+      r.route({
+        method: 'GET',
+        path: '/export',
+        action: 'member.list',
+        response: textBody('text/csv; charset=utf-8'),
+        handler: ({ hono }) => {
+          hono.header('Content-Disposition', 'attachment; filename="probe.csv"');
+          return 'a,b\r\n';
+        },
+      }),
+    );
+
+    const res = await t.request('approved', 'GET', '/api/export');
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="probe.csv"');
+    expect(await res.text()).toBe('a,b\r\n');
+  });
+
+  it('textBody 핸들러가 문자열이 아닌 값을 돌려주면 값 없이 500', async () => {
+    const t = appWith((r) =>
+      r.route({
+        method: 'GET',
+        path: '/export',
+        action: 'member.list',
+        response: textBody('text/csv; charset=utf-8'),
+        handler: () => ({ name: '회원2' }) as never,
+      }),
+    );
+
+    const res = await t.request('approved', 'GET', '/api/export');
+
+    expect(res.status).toBe(500);
     expect(JSON.stringify(t.logged)).not.toContain('회원2');
   });
 
