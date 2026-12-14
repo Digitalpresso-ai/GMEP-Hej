@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10은 의존성의 설치 스크립트를 기본으로 실행하지 않는다. 실행을 허용할 패키지만 적는다.
+onlyBuiltDependencies:
+  - esbuild
