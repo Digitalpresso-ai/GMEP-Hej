@@ -2,6 +2,7 @@ import type { MeResponse } from '@gmep-hej/contracts';
 import { EmptyState } from '../../components/empty-state';
 import { Page, PageHeader } from '../../components/layout';
 import { useSession } from '../../session/session';
+import { ApplicationEditor } from './application-editor';
 import { ApplicationStatus } from './application-status';
 import { SignupForm } from './signup-form';
 
@@ -21,7 +22,7 @@ function headerOf(me: MeResponse): { title: string; description: string } {
 
 /**
  * 가입 상태 버튼이 모두 이 화면으로 온다. 비로그인에게는 가입 폼을,
- * 로그인한 회원에게는 신청 상태를 보여 준다.
+ * 로그인한 회원에게는 신청 상태와 내 신청서(프로필·사진·비밀번호) 수정 화면을 보여 준다.
  */
 export function JoinView() {
   const { state, me } = useSession();
@@ -34,7 +35,10 @@ export function JoinView() {
       ) : me.role === 'anon' ? (
         <SignupForm />
       ) : (
-        <ApplicationStatus me={me} />
+        <>
+          <ApplicationStatus me={me} />
+          <ApplicationEditor />
+        </>
       )}
     </Page>
   );
