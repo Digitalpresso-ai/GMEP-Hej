@@ -1,0 +1,27 @@
+{
+  "name": "@gmep-hej/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@gmep-hej/core": "workspace:*",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "drizzle-orm": "^0.45.4",
+    "nodemailer": "^10.6.7",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/nodemailer": "^8.0.2",
+    "drizzle-kit": "^0.31.11"
+  }
+}
