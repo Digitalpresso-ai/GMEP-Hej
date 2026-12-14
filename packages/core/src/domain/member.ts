@@ -52,6 +52,16 @@ export const memberOptionalFieldNames = [
   'offer',
 ] as const satisfies readonly (keyof MemberOptionalFields)[];
 
+/** 선택 항목 중 값이 있는 것만 복사한다. 입력 객체에 섞인 다른 속성(이메일, 상태 등)은 복사하지 않는다. */
+export function pickOptionalFields(source: MemberOptionalFields): MemberOptionalFields {
+  const result: MemberOptionalFields = {};
+  for (const key of memberOptionalFieldNames) {
+    const value = source[key];
+    if (value !== undefined) result[key] = value;
+  }
+  return result;
+}
+
 /** 인증 공급자와 같은 규칙으로 비교하기 위해 저장 전에 적용한다. 저장소는 정확히 일치하는 값만 찾는다. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
