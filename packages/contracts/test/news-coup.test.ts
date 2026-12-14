@@ -94,9 +94,11 @@ describe('coupInputSchema', () => {
     ).toEqual({ kind: 'opportunity', title: '과제', category: 'rnd', recruitStatus: 'open', partnerWanted: '파트너' });
   });
 
-  it('성과는 함께한 동문이 한 명 이상이어야 하고 사진 경로 기본값은 null이다', () => {
+  it('성과는 함께한 동문이 한 명 이상이어야 하고, 사진 경로는 생략(유지)·null(지움)·경로를 받는다', () => {
     const base = { kind: 'achievement', title: '성과', result: '선정', date: '2026-03-01' };
-    expect(coupInputSchema.parse({ ...base, partnerMemberIds: ['m1'] })).toEqual({ ...base, partnerMemberIds: ['m1'], photoPath: null });
+    expect(coupInputSchema.parse({ ...base, partnerMemberIds: ['m1'] })).toEqual({ ...base, partnerMemberIds: ['m1'] });
+    expect(coupInputSchema.parse({ ...base, partnerMemberIds: ['m1'], photoPath: null })).toMatchObject({ photoPath: null });
+    expect(coupInputSchema.safeParse({ ...base, partnerMemberIds: ['m1'], photoPath: '' }).success).toBe(false);
     expect(firstMessages(coupInputSchema.safeParse({ ...base, partnerMemberIds: [] }))).toEqual({
       partnerMemberIds: NEWS_COUP_MESSAGES.partners,
     });

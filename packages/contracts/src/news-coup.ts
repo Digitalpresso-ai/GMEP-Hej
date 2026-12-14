@@ -180,13 +180,16 @@ export const coupAchievementInputSchema = z.object({
   description: optionalText(COUP_LIMITS.description),
   /** 관련 링크 */
   url: optionalUrl,
-  /** 성과 사진 업로드 주소 요청이 돌려준 경로. 사진이 없으면 null */
+  /**
+   * 성과 사진 업로드 주소 요청이 돌려준 경로. null이면 사진을 지운다.
+   * 응답에 저장소 경로가 없으므로, 수정할 때 생략하면 지금 사진을 유지한다. 등록할 때 생략하면 사진이 없다.
+   */
   photoPath: z
     .string({ error: NEWS_COUP_MESSAGES.photoPath })
     .min(1, { error: NEWS_COUP_MESSAGES.photoPath })
     .max(300, { error: NEWS_COUP_MESSAGES.photoPath })
     .nullable()
-    .default(null),
+    .optional(),
 });
 
 /** Co-up 등록·수정 요청. 수정은 전체 교체이고 구분(kind)은 등록할 때와 같아야 한다. */
