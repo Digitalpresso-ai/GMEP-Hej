@@ -15,6 +15,13 @@
       "when": 1797233866551,
       "tag": "0001_seed_initial_cohorts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797242890284,
+      "tag": "0002_add_news_coup_photos_bylaws_dues",
+      "breakpoints": true
     }
   ]
 }

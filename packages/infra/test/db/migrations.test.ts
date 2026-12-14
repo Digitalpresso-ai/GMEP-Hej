@@ -25,8 +25,21 @@ describe('migration', () => {
     expect(journal.entries.map((entry) => entry.tag).sort()).toEqual(files);
   });
 
-  it('회원·기수 테이블을 만든다', async () => {
-    expect(await listPublicTables(testDb.client)).toEqual(expect.arrayContaining(['cohorts', 'members']));
+  it('회원·기수·소식·Co-up·활동사진·정관·회비 테이블을 만든다', async () => {
+    expect(await listPublicTables(testDb.client)).toEqual(
+      expect.arrayContaining([
+        'cohorts',
+        'members',
+        'news_posts',
+        'coup_posts',
+        'coup_partners',
+        'coup_interests',
+        'activity_photos',
+        'bylaws_revisions',
+        'dues_settings',
+        'dues_payments',
+      ]),
+    );
   });
 
   it('public 스키마의 모든 테이블에 RLS가 켜져 있고 정책이 없다', async () => {
@@ -55,6 +68,17 @@ describe('migration', () => {
         insert into cohorts (id, label, sort_order) values ('cohort-rls', '테스트 기수', 1);
         insert into members (id, name, cohort_id, email, status, consent_at, created_at)
           values ('member-rls', '회원', 'cohort-rls', 'rls@example.test', 'approved', now(), now());
+        insert into news_posts (id, kind, title, source, date, author_id, created_at)
+          values ('news-rls', 'press', '제목', '매체', '2026-01-01', 'member-rls', now());
+        insert into coup_posts (id, kind, title, category, recruit_status, partner_wanted, author_id, created_at)
+          values ('coup-rls', 'opportunity', '제목', 'other', 'open', '파트너', 'member-rls', now());
+        insert into coup_partners (coup_id, member_id, position) values ('coup-rls', 'member-rls', 0);
+        insert into coup_interests (coup_id, member_id, created_at) values ('coup-rls', 'member-rls', now());
+        insert into activity_photos (id, path, event_name, date, author_id, created_at)
+          values ('photo-rls', 'activity-photos/member-rls/f/original.jpg', '행사', '2026-01-01', 'member-rls', now());
+        insert into bylaws_revisions (version, text, revised_at) values (1, '제1조(명칭) 테스트', now());
+        insert into dues_settings (id, monthly_amount_won, updated_at) values ('current', 50000, now());
+        insert into dues_payments (id, month, member_id, paid_at) values ('dues-rls', '2026-01', 'member-rls', now());
       `);
       for (const role of roles) {
         await testDb.client.exec(`
@@ -66,7 +90,8 @@ describe('migration', () => {
     });
 
     it.each(roles)('%s 역할로 조회하면 모든 테이블에서 행이 보이지 않는다', async (role) => {
-      // 행이 없는 테이블은 이 검사로 확인할 수 없다. RLS 활성 여부는 위 테스트가 모든 테이블에서 확인한다.
+      // 행이 없는 테이블은 이 검사로 확인할 수 없다. 위 beforeAll이 모든 테이블에 행을 하나씩 넣어,
+      // 테이블을 추가하고 행을 넣지 않으면 마지막 비교가 실패한다.
       const checked: string[] = [];
       for (const table of await listPublicTables(testDb.client)) {
         const asOwner = await testDb.client.query<{ n: number }>(`select count(*)::int as n from "${table}"`);
@@ -81,7 +106,7 @@ describe('migration', () => {
           await testDb.client.exec('reset role');
         }
       }
-      expect(checked).toEqual(expect.arrayContaining(['cohorts', 'members']));
+      expect(checked).toEqual(await listPublicTables(testDb.client));
     });
 
     it.each(roles)('%s 역할은 행을 추가할 수 없다', async (role) => {
