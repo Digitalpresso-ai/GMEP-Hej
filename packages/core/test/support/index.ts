@@ -1,3 +1,3 @@
 // 인메모리 구현, 테스트 데이터 생성 함수, 저장소 계약 테스트를 둔다.
 // 다른 패키지의 테스트는 '@gmep-hej/core/test-support'로 import한다. src 코드는 import하지 않는다.
-export {};
+export * from './fixtures';
