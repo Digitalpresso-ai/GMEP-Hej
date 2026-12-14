@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * 시안(index.html)의 색 변수 8개. light-dark()로 라이트·다크 값을 함께 정의한다.
+ * data-theme 속성으로 테마를 고정할 수 있게 시안의 color-scheme 지정을 유지한다.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e7e4df, #171513);
+  --panel: light-dark(#fff, #221f1c);
+  --ink: light-dark(#141210, #efebe5);
+  --mute: light-dark(#5f5952, #a8a097);
+  --line: light-dark(#cfc9c1, #3a3530);
+  --brick: light-dark(#c8371e, #ef5a3e);
+  --brick-ink: #fff;
+  --soft: light-dark(#f3f1ed, #1c1a17);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/*
+ * Tailwind 테마 토큰. inline으로 등록해 유틸리티가 위 변수를 직접 참조한다.
+ * 예: bg-bg, bg-panel, text-ink, text-mute, border-line, bg-brick, text-brick-ink, bg-soft
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-brick: var(--brick);
+  --color-brick-ink: var(--brick-ink);
+  --color-soft: var(--soft);
+}
+
+@theme {
+  --font-sans: "Schibsted Grotesk", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: clip;
+    word-break: keep-all;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--brick);
+    outline-offset: 2px;
+  }
+}
