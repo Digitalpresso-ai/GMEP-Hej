@@ -9,6 +9,8 @@ import { createSignOut, signOutAction } from './auth/sign-out';
 import { createSignUp, signUpAction } from './auth/sign-up';
 import { createViewMe, viewMeAction } from './auth/view-me';
 import { createListCohorts, listCohortsAction } from './cohorts/list-cohorts';
+import { createListMembers, listMembersAction } from './members/list-members';
+import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
 import type { UseCase, UseCaseDependencies } from './types';
 
 export type * from './types';
@@ -21,6 +23,9 @@ export * from './auth/reset-password';
 export * from './auth/change-password';
 export * from './auth/view-me';
 export * from './cohorts/list-cohorts';
+export * from './members/member-output';
+export * from './members/list-members';
+export * from './members/view-member-profile';
 
 export interface UseCaseEntry {
   readonly name: string;
@@ -37,4 +42,6 @@ export const useCases = [
   { name: 'changePassword', action: changePasswordAction, create: createChangePassword },
   { name: 'viewMe', action: viewMeAction, create: createViewMe },
   { name: 'listCohorts', action: listCohortsAction, create: createListCohorts },
+  { name: 'listMembers', action: listMembersAction, create: createListMembers },
+  { name: 'viewMemberProfile', action: viewMemberProfileAction, create: createViewMemberProfile },
 ] as const satisfies readonly UseCaseEntry[];
