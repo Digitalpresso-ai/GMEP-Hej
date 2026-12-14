@@ -26,6 +26,7 @@ import { createUpdateOwnApplication, updateOwnApplicationAction } from './member
 import { createViewMemberProfile, viewMemberProfileAction } from './members/view-member-profile';
 import { createViewOwnApplication, viewOwnApplicationAction } from './members/view-own-application';
 import { bylawsDuesUseCases } from './bylaws-dues';
+import { adminContentUseCases } from './admin';
 import { newsCoupUseCases } from './news-coup';
 import { photoUseCases } from './photos';
 import type { UseCaseEntry } from './types';
@@ -60,6 +61,7 @@ export * from './admin/revoke-admin';
 export * from './news-coup';
 export * from './photos';
 export * from './bylaws-dues';
+export * from './admin';
 
 const memberUseCases = [
   { name: 'signUp', action: signUpAction, create: createSignUp },
@@ -96,4 +98,5 @@ export const useCases: readonly UseCaseEntry[] = [
   ...newsCoupUseCases,
   ...photoUseCases,
   ...bylawsDuesUseCases,
+  ...adminContentUseCases,
 ];
