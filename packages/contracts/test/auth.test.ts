@@ -7,6 +7,7 @@ import {
   passwordResetRequestSchema,
   signupRequestSchema,
   signupResponseSchema,
+  withdrawRequestSchema,
 } from '../src/auth';
 
 const signup = {
@@ -130,5 +131,13 @@ describe('signupResponseSchema', () => {
       memberId: 'm1',
       status: 'pending',
     });
+  });
+});
+
+describe('withdrawRequestSchema', () => {
+  it('현재 비밀번호가 있어야 한다', () => {
+    expect(withdrawRequestSchema.safeParse({ currentPassword: 'test-password-1' }).success).toBe(true);
+    expect(withdrawRequestSchema.safeParse({ currentPassword: '' }).success).toBe(false);
+    expect(withdrawRequestSchema.safeParse({}).success).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import {
   setPhotoRequestSchema,
   setPhotoResponseSchema,
   updateMyApplicationRequestSchema,
+  withdrawRequestSchema,
   type MeResponse,
   type MyApplicationResponse,
   type PhotoUploadResponse,
@@ -17,9 +18,10 @@ import {
   createUpdateOwnApplication,
   createViewMe,
   createViewOwnApplication,
+  createWithdrawMember,
 } from '@gmep-hej/core';
 import { toMyApplicationResponse } from './member-response';
-import type { RouteModule } from './registrar';
+import { noContent, type RouteModule } from './registrar';
 
 export const meRoutes: RouteModule = (r) => {
   r.route({
@@ -66,5 +68,18 @@ export const meRoutes: RouteModule = (r) => {
     body: setPhotoRequestSchema,
     response: setPhotoResponseSchema,
     handler: ({ viewer, deps, body }): Promise<SetPhotoResponse> => createSetOwnPhoto(deps).execute(viewer, body),
+  });
+
+  r.route({
+    method: 'POST',
+    path: '/me/withdraw',
+    action: 'member.withdraw',
+    body: withdrawRequestSchema,
+    response: noContent,
+    handler: async ({ viewer, deps, body, session }) => {
+      await createWithdrawMember(deps).execute(viewer, body);
+      // 인증 계정을 지우면 세션도 무효가 된다. 이 기기에 남은 쿠키를 지운다.
+      session.clear();
+    },
   });
 };

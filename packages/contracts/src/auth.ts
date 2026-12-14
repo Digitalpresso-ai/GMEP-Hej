@@ -42,6 +42,12 @@ export const changePasswordRequestSchema = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
+/** 본인 탈퇴. 본인 확인을 위해 현재 비밀번호를 받는다. */
+export const withdrawRequestSchema = z.object({
+  currentPassword: requiredString(72),
+});
+export type WithdrawRequest = z.infer<typeof withdrawRequestSchema>;
+
 /** 가입 직후 응답. 이후 상태는 /me로 조회한다. */
 export const signupResponseSchema = z.object({
   memberId: idSchema,

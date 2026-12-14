@@ -6,9 +6,10 @@ import {
   photoUploadResponseSchema,
   setPhotoResponseSchema,
 } from '@gmep-hej/contracts';
-import { makeMember } from '@gmep-hej/core/test-support';
+import { makeAdminMember, makeMember, makeNewsPost } from '@gmep-hej/core/test-support';
 import { describe, expect, it } from 'vitest';
-import { createTestApi, roleMembers } from '../support';
+import { sessionCookieName } from '../../src/middleware/session-cookie';
+import { createTestApi, roleMembers, testConfig, testPassword } from '../support';
 
 describe('GET /api/me', () => {
   it('비로그인은 role만 받는다', async () => {
@@ -277,5 +278,88 @@ describe('PUT /api/me/photo', () => {
     const t = createTestApi();
 
     expect((await t.request('anon', 'PUT', '/api/me/photo', { body: { path: null } })).status).toBe(401);
+  });
+});
+
+describe('POST /api/me/withdraw', () => {
+  const cookieName = sessionCookieName(testConfig);
+
+  /** 응답의 세션 쿠키 값. 설정하지 않았으면 undefined, 삭제했으면 ''. */
+  function sessionCookieOf(res: Response): string | undefined {
+    const header = res.headers.getSetCookie().findLast((line) => line.startsWith(`${cookieName}=`));
+    return header?.slice(cookieName.length + 1).split(';')[0];
+  }
+
+  it.each(['pending', 'approved'] as const)('%s는 현재 비밀번호를 확인한 뒤 탈퇴하고, 204와 함께 세션 쿠키를 삭제한다', async (role) => {
+    const t = createTestApi();
+    const member = roleMembers[role];
+
+    const res = await t.request(role, 'POST', '/api/me/withdraw', { body: { currentPassword: testPassword } });
+
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+    expect(sessionCookieOf(res)).toBe('');
+    expect(await t.deps.members.findById(member.id)).toBeNull();
+    expect(t.deps.auth.hasAccount(member.id)).toBe(false);
+    if (member.photoPath !== null) expect(t.deps.storage.deleted).toEqual([member.photoPath]);
+    const me = await t.request(role, 'GET', '/api/me');
+    expect(await me.json()).toEqual({ role: 'anon' });
+  });
+
+  it('탈퇴자가 올린 소식은 작성자 없이 남는다', async () => {
+    const t = createTestApi();
+    await t.deps.news.save(makeNewsPost(1, { authorId: roleMembers.approved.id }));
+
+    await t.request('approved', 'POST', '/api/me/withdraw', { body: { currentPassword: testPassword } });
+
+    expect(t.deps.news.all().map((post) => post.authorId)).toEqual([null]);
+  });
+
+  it('현재 비밀번호가 틀리면 currentPassword 칸 오류로 422이고 쿠키와 회원을 그대로 둔다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'POST', '/api/me/withdraw', { body: { currentPassword: 'wrong-password' } });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toEqual({ currentPassword: '현재 비밀번호가 맞지 않습니다.' });
+    expect(sessionCookieOf(res)).toBeUndefined();
+    expect(await t.deps.members.findById(roleMembers.approved.id)).not.toBeNull();
+  });
+
+  it('마지막 관리자는 409이고 탈퇴하지 않는다', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('admin', 'POST', '/api/me/withdraw', { body: { currentPassword: testPassword } });
+
+    expect(res.status).toBe(409);
+    expect(errorBodySchema.parse(await res.json()).message).toBe(
+      '마지막 관리자는 탈퇴할 수 없습니다. 다른 동문을 관리자로 지정한 뒤 탈퇴해 주세요.',
+    );
+    expect(sessionCookieOf(res)).toBeUndefined();
+    expect(t.deps.auth.hasAccount(roleMembers.admin.id)).toBe(true);
+  });
+
+  it('다른 관리자가 있으면 관리자도 탈퇴할 수 있다', async () => {
+    const t = createTestApi({ members: [makeAdminMember(8)] });
+
+    const res = await t.request('admin', 'POST', '/api/me/withdraw', { body: { currentPassword: testPassword } });
+
+    expect(res.status).toBe(204);
+    expect(await t.deps.members.findById(roleMembers.admin.id)).toBeNull();
+  });
+
+  it('비밀번호가 없으면 422', async () => {
+    const t = createTestApi();
+
+    const res = await t.request('approved', 'POST', '/api/me/withdraw', { body: {} });
+
+    expect(res.status).toBe(422);
+    expect(errorBodySchema.parse(await res.json()).fields).toHaveProperty('currentPassword');
+  });
+
+  it('비로그인은 입력을 보기 전에 401', async () => {
+    const t = createTestApi();
+
+    expect((await t.request('anon', 'POST', '/api/me/withdraw', { body: {} })).status).toBe(401);
   });
 });
