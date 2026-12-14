@@ -8,7 +8,7 @@ import { MENU } from './menu';
 
 // 시안 .tabs a. 기본은 640px 이하(모바일) 값이고 min-[641px]: 가 데스크톱 값이다.
 const tabClass =
-  'flex min-h-10 flex-none items-center rounded-md bg-nav-tint px-3 text-sm font-semibold no-underline opacity-75 min-[641px]:min-h-11 min-[641px]:bg-transparent min-[641px]:px-3.5 min-[641px]:text-[15px]';
+  'flex min-h-10 flex-none items-center rounded-md bg-nav-tint px-3 text-[14px] font-semibold no-underline opacity-75 min-[641px]:min-h-11 min-[641px]:bg-transparent min-[641px]:px-3.5 min-[641px]:text-[15px]';
 const currentClass = 'aria-[current=page]:bg-brick aria-[current=page]:text-brick-ink aria-[current=page]:opacity-100';
 
 export type TopNavProps = {
@@ -38,7 +38,7 @@ export function TopNav({ pendingCount = 0 }: TopNavProps) {
       <Container className="flex flex-wrap items-center gap-2 pt-2.5 min-[641px]:min-h-[60px] min-[641px]:flex-nowrap min-[641px]:pt-0">
         <Link
           to="/"
-          className="flex-1 text-lg font-extrabold whitespace-nowrap no-underline min-[641px]:mr-auto min-[641px]:flex-none"
+          className="flex-1 text-[18px] font-extrabold whitespace-nowrap no-underline min-[641px]:mr-auto min-[641px]:flex-none"
         >
           GMEP <b className="text-brick">Hej</b> 동문회
         </Link>
@@ -50,7 +50,8 @@ export function TopNav({ pendingCount = 0 }: TopNavProps) {
             </NavLink>
           ))}
         </div>
-        <div className="order-2 flex-none min-[641px]:order-3">
+        {/* 모바일에서 이름 표시 줄의 높이를 시안과 같게 두려고 위아래 음수 여백으로 버튼 높이를 줄 높이에서 뺀다. */}
+        <div className="order-2 -my-1.5 flex-none min-[641px]:order-3 min-[641px]:my-0">
           {me.role === 'anon' ? (
             <NavLink to="/login" className={`${tabClass} ${currentClass}`}>
               로그인
