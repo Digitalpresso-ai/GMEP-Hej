@@ -59,6 +59,7 @@ describe('optionalText', () => {
 describe('optionalHttpsUrl', () => {
   it('빈 문자열을 값 없음으로 처리하고 https 주소는 통과시킨다', () => {
     expect(optionalHttpsUrl.parse(' ')).toBeUndefined();
+    expect(optionalHttpsUrl.parse(undefined)).toBeUndefined();
     expect(optionalHttpsUrl.parse(' https://example.test ')).toBe('https://example.test');
   });
   it('http 주소를 거부한다', () => {

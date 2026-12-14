@@ -55,7 +55,8 @@ export const optionalHttpsUrl = z
   .string()
   .trim()
   .transform(emptyToUndefined)
-  .pipe(httpsUrlSchema.optional());
+  .pipe(httpsUrlSchema.optional())
+  .optional();
 
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 export const idSchema = z.string().min(1);
